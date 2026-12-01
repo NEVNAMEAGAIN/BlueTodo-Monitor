@@ -49,16 +49,18 @@
 - **首次使用 3 步新手教程 + 零门槛空状态引导**：
   - 首次打开自动弹出 3 步引导（锁定与解锁、目标与天数追踪、手动与自动归档），第 3 步支持直接「解锁并选模板」；设置页顶部可随时「重新查看」。
   - 监控区空状态自带引导文案与快捷按钮（一键解锁或直达模板选择）。
-- **低侵入悬浮与纯本地安全**：
+- **内置新版本检测与一键下载（v1.5.1 新增）**：
+  - 设置页提供「版本与更新」卡片，采用 GitHub Raw + jsDelivr 双静态通道检测新版本（无 403 限流），发现新版可在软件内直接触发 `.zip` 下载或一键复制直链；支持随时关闭启动检测恢复 100% 离线模式。
+- **低侵入悬浮与本地数据安全**：
   - 支持一键收起为精简横栏、子步骤拆解、图片附件（`Ctrl+V` 粘贴与拖拽排序）、四档字号（含视障放大模式）、系统托盘与开机自启。
-  - **100% 本地、不联网、无账号**：所有数据仅保存在本地 `todos.json` 与 `images/`，支持便携迁移；兼容从 v1.4.0 无损自动迁移。
+  - **纯本地存储、无账号**：所有待办与监控数据仅保存在本地 `todos.json` 与 `images/`，支持便携迁移；兼容从 v1.4.0 无损自动迁移。
   - **全局快捷键**：默认 `Ctrl+Alt+L` 全局一键呼出并切换解锁/锁定（应用内支持 `Ctrl+L`、`Ctrl+N`、`Esc`）。
 
 ---
 
 ## 快速开始（Releases 下载运行）
 
-1. 在下方版本表格中选择并下载对应压缩包（推荐最新版 `BlueTodo-Monitor-v1.5.0.zip`）；
+1. 在下方版本表格中选择并下载对应压缩包（推荐最新版 `BlueTodo-Monitor-v1.5.1.zip`）；
 2. 解压到任意固定目录；
 3. 双击运行 `BlueTodo.exe`（需 Windows 10/11 及系统自带的 Microsoft Edge WebView2 Runtime）；
 4. 首次打开会弹出 **3 步新手教程**（30 秒看懂核心操作）；平时保持「锁定」状态即可直接勾选待办与点 `+`/`−` 打卡，点击右上角 **解锁编辑** 或按 `Ctrl+Alt+L` 即可自定义目标、追踪天数与编辑待办。
@@ -67,11 +69,12 @@
 
 | 版本 | 定位说明 | 核心功能摘要 | Release 详情 | 绿色包直接下载 |
 |---|---|---|---|---|
-| **v1.5.0** | **最新推荐** | 通用自定义「每日目标」+「天数追踪」（正/倒计时与归档）+ 待办手动/每月自动归档 + 3 步新手引导 | [查看说明](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/tag/v1.5.0) | [BlueTodo-Monitor-v1.5.0.zip](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/v1.5.0/BlueTodo-Monitor-v1.5.0.zip) |
+| **v1.5.1** | **最新推荐** | 在 v1.5.0 基础上新增双通道免限流更新检测 + 软件内一键下载新版压缩包（可关闭联网） | [查看说明](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/tag/v1.5.1) | [BlueTodo-Monitor-v1.5.1.zip](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/v1.5.1/BlueTodo-Monitor-v1.5.1.zip) |
+| **v1.5.0** | 完整离线版 | 通用自定义「每日目标」+「天数追踪」（正/倒计时与归档）+ 待办手动/每月自动归档 + 3 步新手引导 | [查看说明](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/tag/v1.5.0) | [BlueTodo-Monitor-v1.5.0.zip](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/v1.5.0/BlueTodo-Monitor-v1.5.0.zip) |
 | **v1.4.0** | 初版精简版 | 专注推特每日输出计数 + 项目开发天数追踪，适合只需要极简界面的用户 | [查看说明](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/tag/v1.4.0) | [BlueTodo-Monitor-v1.4.0.zip](https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/v1.4.0/BlueTodo-Monitor-v1.4.0.zip) |
 
 - 📦 [查看全部历史版本](https://github.com/bray8en-ux/BlueTodo-Monitor/releases) · 📝 [完整更新日志 (CHANGELOG.md)](CHANGELOG.md)
-- ⚠️ **升级 / 回退提示**：从 `v1.4.0` 升级至 `v1.5.0` 将自动无损迁移旧数据；跨版本切换或回退旧版前，请先备份本地 `todos.json`。
+- ⚠️ **升级 / 回退提示**：从 `v1.4.0` / `v1.5.0` 升级至 `v1.5.1` 解压覆盖程序目录即可（自动保留并无损迁移本地 `todos.json`）；跨版本切换或回退旧版前，请先备份本地 `todos.json`。
 
 ---
 

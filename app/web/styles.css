@@ -4333,4 +4333,119 @@ body.font-xlarge .bt-onb-title { font-size: 20px; margin-bottom: 10px; }
 body.font-xlarge .bt-onb-desc { font-size: 17px; line-height: 1.75; }
 body.font-xlarge .bt-onb-foot { padding: 10px 14px; gap: 8px; }
 body.font-xlarge .bt-onb-btn { height: 40px; padding: 0 14px; font-size: 16px; }
-body.font-xlarge .onboarding-card .set-row { flex-wrap: wrap; row-gap: 8px; }
+body.font-xlarge .onboarding-card .set-row,
+body.font-xlarge .update-card .set-row { flex-wrap: wrap; row-gap: 8px; }
+
+/* ---------------- update checker (.update-card & .bt-dl-frame) ---------------- */
+
+.bt-dl-frame {
+  display: none !important;
+  width: 0;
+  height: 0;
+  border: 0;
+}
+
+.footer-settings {
+  position: relative;
+}
+
+.footer-settings.has-update::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 1.5px #FFFFFF;
+}
+
+.set-btn.primary {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #FFFFFF;
+}
+
+.set-btn.primary:hover {
+  background: var(--blue-deep);
+  border-color: var(--blue-deep);
+}
+
+.set-btn:disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+.upd-auto-row {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #EDF3FC;
+}
+
+.upd-status.is-ok {
+  color: var(--teal);
+  font-weight: 600;
+}
+
+.upd-box {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  border: 1px solid #CFE0FB;
+  background: #F4F8FF;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.upd-box.is-err {
+  border-color: #F3DFAE;
+  background: #FFF9EC;
+}
+
+.upd-box-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.upd-box-title b {
+  color: var(--blue);
+}
+
+.upd-box-desc {
+  font-size: 9.5px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+
+.upd-box.is-err .upd-box-desc {
+  color: #7A5417;
+}
+
+.upd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.upd-tip {
+  font-size: 8.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+body.font-small .upd-box-title { font-size: 10px; }
+body.font-small .upd-box-desc { font-size: 9px; }
+
+body.font-large .upd-box-title { font-size: 12px; }
+body.font-large .upd-box-desc { font-size: 10.5px; }
+body.font-large .upd-tip { font-size: 9.5px; }
+
+body.font-xlarge .upd-box { padding: 12px; gap: 9px; }
+body.font-xlarge .upd-box-title { font-size: 18px; }
+body.font-xlarge .upd-box-desc { font-size: 15px; line-height: 1.65; }
+body.font-xlarge .upd-tip { font-size: 14px; }
+body.font-xlarge .footer-settings.has-update::after { width: 9px; height: 9px; }

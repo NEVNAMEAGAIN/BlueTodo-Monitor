@@ -3,6 +3,13 @@
 
   var HOST = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
   var STORAGE_KEY = 'bluetodo.state.v1';
+  var APP_VERSION = '1.5.1';
+  var CHANGELOG_URLS = [
+    'https://raw.githubusercontent.com/bray8en-ux/BlueTodo-Monitor/main/CHANGELOG.md',
+    'https://cdn.jsdelivr.net/gh/bray8en-ux/BlueTodo-Monitor@main/CHANGELOG.md'
+  ];
+  var GITHUB_DOWNLOAD_PREFIX = 'https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/';
+  var GITHUB_RELEASES_URL = 'https://github.com/bray8en-ux/BlueTodo-Monitor/releases';
   var COLORS = ['blue', 'teal', 'violet', 'amber', 'rose', 'slate'];
   var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
   var params = new URLSearchParams(window.location.search);
@@ -122,6 +129,9 @@
   var monTitleEditor = null;
   var onboardingOpen = false;
   var onboardingStep = 0;
+  var updateChecking = false;
+  var updateResult = null;
+  var bootUpdateScheduled = false;
   var rolloverTimer = null;
   var lastObservedDate = '';
 
@@ -263,6 +273,7 @@
       closeAction: 'tray',
       monitorsCollapsed: false,
       onboardingDone: false,
+      autoCheckUpdate: true,
       goalMonitor: defaultGoalMonitor(),
       trackerMonitor: defaultTrackerMonitor(),
       autoArchive: defaultAutoArchive()
@@ -353,6 +364,7 @@
     out.closeAction = input.closeAction === 'exit' ? 'exit' : 'tray';
     out.monitorsCollapsed = input.monitorsCollapsed === true;
     out.onboardingDone = input.onboardingDone === true;
+    out.autoCheckUpdate = input.autoCheckUpdate !== false;
     out.goalMonitor = input.goalMonitor && typeof input.goalMonitor === 'object'
       ? normalizeGoalMonitor(input.goalMonitor)
       : migrateTwitterMonitor(input.twitterMonitor);
@@ -446,6 +458,7 @@
     els.confirmCancel = $('confirmCancel');
     els.confirmOk = $('confirmOk');
     els.onboardingOverlay = $('onboardingOverlay');
+    els.downloadFrame = $('downloadFrame');
 
     bindEvents();
     lastObservedDate = todayIso();
@@ -462,6 +475,7 @@
       resetExpanded();
       renderAll();
       maybeOpenOnboarding();
+      maybeScheduleBootUpdateCheck();
     }
   }
 
@@ -524,6 +538,7 @@
         save();
       }
       maybeOpenOnboarding();
+      maybeScheduleBootUpdateCheck();
     } else if (message.indexOf('topmost:') === 0) {
       topmost = message.slice(8) === '1';
       renderPin();
@@ -1260,6 +1275,8 @@
     }
     var nextArchiveText = nextAutoArchiveLabel(aa, new Date());
 
+    var updateCardHtml = renderUpdateCardHtml();
+
     els.settingsBody.innerHTML =
       '<div class="set-card onboarding-card">' +
       '<div class="set-row">' +
@@ -1267,6 +1284,7 @@
       '<button class="set-btn" id="replayOnboardingBtn">重新查看</button>' +
       '</div>' +
       '</div>' +
+      updateCardHtml +
       '<div class="set-card font-card">' +
       '<div class="set-row">' +
       '<div class="set-label"><b>字体大小</b><span>调整待办、回顾和设置里的文字大小；「视障人士」约放大到 2 倍</span></div>' +
@@ -1309,7 +1327,7 @@
       '</div>' +
       pendingHtml +
       '</div>' +
-      '<div class="set-version">BlueTodo 1.5.0 · 本地存储 · 不联网</div>';
+      '<div class="set-version">BlueTodo ' + APP_VERSION + ' · 本地存储 · 无账号</div>';
   }
 
   function onSettingsClick(event) {
@@ -1333,6 +1351,27 @@
     if (event.target.closest('#replayOnboardingBtn')) {
       closeSettings();
       openOnboarding(0);
+      return;
+    }
+    if (event.target.closest('#autoUpdateSwitch')) {
+      state.autoCheckUpdate = !state.autoCheckUpdate;
+      save();
+      renderSettings();
+      return;
+    }
+    if (event.target.closest('#checkUpdateBtn')) {
+      checkForUpdates(true);
+      return;
+    }
+    if (event.target.closest('#downloadUpdateBtn')) {
+      if (updateResult && updateResult.zipUrl) {
+        triggerZipDownload(updateResult.zipUrl);
+      }
+      return;
+    }
+    if (event.target.closest('#copyUpdateUrlBtn')) {
+      var targetUrl = (updateResult && updateResult.zipUrl) ? updateResult.zipUrl : GITHUB_RELEASES_URL;
+      copyPlainText(targetUrl, '已复制下载链接，可粘贴到系统浏览器下载');
       return;
     }
     if (event.target.closest('#weekSwitch')) {
@@ -4540,6 +4579,246 @@
     } else if (act === 'unlock-template') {
       finishOnboarding(true);
     }
+  }
+
+  /* ---------------- GitHub release update checker ---------------- */
+
+  function parseSemverParts(ver) {
+    var clean = String(ver || '').trim().replace(/^[vV]/, '').split('-')[0];
+    if (!/^\d+(\.\d+){0,3}$/.test(clean)) return null;
+    var raw = clean.split('.');
+    return [
+      parseInt(raw[0] || '0', 10),
+      parseInt(raw[1] || '0', 10),
+      parseInt(raw[2] || '0', 10)
+    ];
+  }
+
+  function compareSemver(remoteVer, localVer) {
+    var a = parseSemverParts(remoteVer);
+    var b = parseSemverParts(localVer);
+    if (!a || !b) return 0;
+    for (var i = 0; i < 3; i++) {
+      if (a[i] > b[i]) return 1;
+      if (a[i] < b[i]) return -1;
+    }
+    return 0;
+  }
+
+  function isSafeReleaseZipUrl(url) {
+    return typeof url === 'string' &&
+      url.indexOf(GITHUB_DOWNLOAD_PREFIX) === 0 &&
+      /\.zip$/i.test(url);
+  }
+
+  function extractChangelogLatest(markdown) {
+    if (typeof markdown !== 'string' || !markdown.trim()) return null;
+    var match = markdown.match(/^##\s+\[([vV]?\d+\.\d+\.\d+)\]/m);
+    if (!match || !match[1]) return null;
+    var rawTag = match[1].trim();
+    if (!parseSemverParts(rawTag)) return null;
+    var cleanVer = rawTag.replace(/^[vV]/, '');
+    var tag = 'v' + cleanVer;
+
+    var startIdx = markdown.indexOf(match[0]) + match[0].length;
+    var rest = markdown.slice(startIdx);
+    var nextSec = rest.search(/^##\s+\[/m);
+    var block = nextSec >= 0 ? rest.slice(0, nextSec) : rest;
+    var lines = block.split(/\r?\n/);
+    var picked = [];
+    for (var i = 0; i < lines.length && picked.length < 3; i++) {
+      var rawLine = lines[i];
+      if (!/^\s*-\s+/.test(rawLine) || /^\s{2,}-\s+/.test(rawLine)) continue;
+      var text = rawLine.replace(/^\s*-\s+/, '').replace(/\*\*/g, '').replace(/\x60([^\x60]*)\x60/g, '$1').replace(/：$/, '').trim();
+      if (text) picked.push(clip(text, 44));
+    }
+
+    var zipUrl = GITHUB_DOWNLOAD_PREFIX + tag + '/BlueTodo-Monitor-' + tag + '.zip';
+    if (!isSafeReleaseZipUrl(zipUrl)) zipUrl = '';
+
+    return {
+      tag: tag,
+      version: cleanVer,
+      zipUrl: zipUrl,
+      summary: picked.join('；')
+    };
+  }
+
+  function syncSettingsUpdateBadge() {
+    if (!els.settingsBtn) return;
+    var hasNew = !!(updateResult && updateResult.status === 'available');
+    els.settingsBtn.classList.toggle('has-update', hasNew);
+    els.settingsBtn.title = hasNew ? ('设置（发现新版本 ' + updateResult.tag + '）') : '设置';
+  }
+
+  function copyPlainText(text, successMsg) {
+    if (!text) return;
+    var done = function () { showToast(successMsg || '已复制链接'); };
+    var fail = function () { showToast('复制失败，请手动访问 GitHub Releases'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        if (legacyCopy(text)) done(); else fail();
+      });
+    } else if (legacyCopy(text)) {
+      done();
+    } else {
+      fail();
+    }
+  }
+
+  function triggerZipDownload(url) {
+    if (!isSafeReleaseZipUrl(url)) {
+      showToast('下载链接校验未通过，请复制链接在浏览器打开');
+      return;
+    }
+    if (els.downloadFrame) {
+      els.downloadFrame.src = 'about:blank';
+      setTimeout(function () {
+        if (els.downloadFrame) els.downloadFrame.src = url;
+      }, 20);
+    }
+    showToast('已开始从 GitHub 下载 · 若较慢可点「复制下载链接」用浏览器下载');
+  }
+
+  function maybeScheduleBootUpdateCheck() {
+    if (DEMO || bootUpdateScheduled || !state.autoCheckUpdate) return;
+    bootUpdateScheduled = true;
+    setTimeout(function () {
+      if (!state.autoCheckUpdate) return;
+      checkForUpdates(false);
+    }, 1800);
+  }
+
+  function checkForUpdates(manual) {
+    if (updateChecking) return;
+    if (typeof XMLHttpRequest === 'undefined') {
+      if (manual) showToast('当前环境不支持联网检测');
+      return;
+    }
+    updateChecking = true;
+    if (settingsOpen && !isSettingsEditingActive()) renderSettings();
+
+    function finishWithInfo(info) {
+      updateChecking = false;
+      if (compareSemver(info.version, APP_VERSION) > 0) {
+        updateResult = {
+          status: 'available',
+          tag: info.tag,
+          latestVersion: info.version,
+          zipUrl: info.zipUrl,
+          summary: info.summary
+        };
+        syncSettingsUpdateBadge();
+        if (manual) {
+          showToast('发现新版本 ' + info.tag + ' · 点击卡片下方即可下载');
+        } else if (!onboardingOpen && !settingsOpen && !compactMode) {
+          showToast('发现新版本 ' + info.tag, '去更新', function () {
+            openSettings();
+            if (updateResult && updateResult.zipUrl) {
+              triggerZipDownload(updateResult.zipUrl);
+            }
+          });
+        }
+      } else {
+        updateResult = {
+          status: 'latest',
+          latestVersion: info.version
+        };
+        syncSettingsUpdateBadge();
+        if (manual) {
+          showToast('当前已是最新版本 (v' + APP_VERSION + ')');
+        }
+      }
+      if (settingsOpen && !isSettingsEditingActive()) {
+        renderSettings();
+      }
+    }
+
+    function failAll(msg) {
+      updateChecking = false;
+      updateResult = { status: 'error', errorMsg: msg };
+      if (settingsOpen && !isSettingsEditingActive()) renderSettings();
+      if (manual) showToast(msg);
+    }
+
+    function tryEndpoint(index) {
+      if (index >= CHANGELOG_URLS.length) {
+        failAll('连接更新源超时，请检查网络或复制链接查看');
+        return;
+      }
+      var url = CHANGELOG_URLS[index];
+      var xhr = new XMLHttpRequest();
+      try {
+        xhr.open('GET', url, true);
+        xhr.timeout = 6000;
+      } catch (err) {
+        tryEndpoint(index + 1);
+        return;
+      }
+
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState !== 4) return;
+        if (xhr.status >= 200 && xhr.status < 300) {
+          var info = extractChangelogLatest(xhr.responseText);
+          if (info) {
+            finishWithInfo(info);
+          } else {
+            tryEndpoint(index + 1);
+          }
+        } else {
+          tryEndpoint(index + 1);
+        }
+      };
+
+      xhr.ontimeout = function () {
+        tryEndpoint(index + 1);
+      };
+
+      try {
+        xhr.send(null);
+      } catch (err) {
+        tryEndpoint(index + 1);
+      }
+    }
+
+    tryEndpoint(0);
+  }
+
+  function renderUpdateCardHtml() {
+    var autoOn = state.autoCheckUpdate !== false;
+    var statusHtml = '';
+    if (updateChecking) {
+      statusHtml = '<div class="set-note upd-status">正在向 GitHub 检查最新版本…</div>';
+    } else if (updateResult && updateResult.status === 'available') {
+      statusHtml = '<div class="upd-box is-new">' +
+        '<div class="upd-box-title">🎉 发现新版本 <b>' + esc(updateResult.tag) + '</b></div>' +
+        (updateResult.summary ? '<div class="upd-box-desc">' + esc(updateResult.summary) + '</div>' : '') +
+        '<div class="upd-actions">' +
+          (updateResult.zipUrl ? '<button class="set-btn primary" id="downloadUpdateBtn">直接下载新版 (.zip)</button>' : '') +
+          '<button class="set-btn" id="copyUpdateUrlBtn">复制下载链接</button>' +
+        '</div>' +
+        '<div class="upd-tip">下载后关闭软件，解压覆盖程序目录即可（本地 todos.json 数据不会丢失）。</div>' +
+      '</div>';
+    } else if (updateResult && updateResult.status === 'latest') {
+      statusHtml = '<div class="set-note upd-status is-ok">当前已是最新版本（v' + esc(APP_VERSION) + '）。</div>';
+    } else if (updateResult && updateResult.status === 'error') {
+      statusHtml = '<div class="upd-box is-err">' +
+        '<div class="upd-box-desc">' + esc(updateResult.errorMsg || '检查更新失败') + '</div>' +
+        '<div class="upd-actions"><button class="set-btn" id="copyUpdateUrlBtn">复制 GitHub 下载页链接</button></div>' +
+      '</div>';
+    }
+
+    return '<div class="set-card update-card">' +
+      '<div class="set-row">' +
+        '<div class="set-label"><b>版本与更新</b><span>当前版本 v' + esc(APP_VERSION) + ' · 从 GitHub 检测并下载更新包</span></div>' +
+        '<button class="set-btn" id="checkUpdateBtn"' + (updateChecking ? ' disabled' : '') + '>' + (updateChecking ? '检查中…' : '检查更新') + '</button>' +
+      '</div>' +
+      '<div class="set-row upd-auto-row">' +
+        '<div class="set-label"><span>启动时自动检测新版本（关闭后完全不联网）</span></div>' +
+        '<button class="switch' + (autoOn ? ' on' : '') + '" id="autoUpdateSwitch" role="switch" aria-checked="' + (autoOn ? 'true' : 'false') + '" title="' + (autoOn ? '关闭启动自动检测' : '开启启动自动检测') + '"></button>' +
+      '</div>' +
+      statusHtml +
+    '</div>';
   }
 
   init();
