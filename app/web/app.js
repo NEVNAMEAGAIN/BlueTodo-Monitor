@@ -3,7 +3,7 @@
 
   var HOST = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
   var STORAGE_KEY = 'bluetodo.state.v1';
-  var APP_VERSION = '1.5.1';
+  var APP_VERSION = '1.6.0';
   var CHANGELOG_URLS = [
     'https://raw.githubusercontent.com/bray8en-ux/BlueTodo-Monitor/main/CHANGELOG.md',
     'https://cdn.jsdelivr.net/gh/bray8en-ux/BlueTodo-Monitor@main/CHANGELOG.md'
@@ -11,74 +11,825 @@
   var GITHUB_DOWNLOAD_PREFIX = 'https://github.com/bray8en-ux/BlueTodo-Monitor/releases/download/';
   var GITHUB_RELEASES_URL = 'https://github.com/bray8en-ux/BlueTodo-Monitor/releases';
   var COLORS = ['blue', 'teal', 'violet', 'amber', 'rose', 'slate'];
-  var WEEK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  var WEEK_ZH = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  var WEEK_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MONTHS_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var params = new URLSearchParams(window.location.search);
   var DEMO = params.has('demo');
 
-  var DEFAULT_TAGS = [
-    { id: 'work', name: '工作', color: 'blue' },
-    { id: 'life', name: '生活', color: 'teal' },
-    { id: 'study', name: '学习', color: 'violet' }
-  ];
+  var DEFAULT_TAGS_I18N = {
+    zh: [
+      { id: 'work', name: '工作', color: 'blue' },
+      { id: 'life', name: '生活', color: 'teal' },
+      { id: 'study', name: '学习', color: 'violet' }
+    ],
+    en: [
+      { id: 'work', name: 'Work', color: 'blue' },
+      { id: 'life', name: 'Life', color: 'teal' },
+      { id: 'study', name: 'Study', color: 'violet' }
+    ]
+  };
 
   var GOAL_CYCLES = ['daily', 'weekly', 'monthly', 'none'];
-  var GOAL_CYCLE_LABELS = {
-    daily: '每日',
-    weekly: '每周',
-    monthly: '每月',
-    none: '不重置'
-  };
-  var GOAL_CYCLE_SHORT = {
-    daily: '日',
-    weekly: '周',
-    monthly: '月',
-    none: '总'
-  };
 
   var MONITOR_TEMPLATES = [
     {
       id: 'creator',
-      name: '自媒体日更',
-      desc: '内容输出、互动与账号成长周期',
-      goals: [
-        { label: '发帖输出', category: '社媒', color: 'blue', unit: '条', step: 1, target: 3, cycle: 'daily' },
-        { label: '互动回复', category: '社媒', color: 'teal', unit: '条', step: 1, target: 5, cycle: 'daily' },
-        { label: '深度长文', category: '内容', color: 'violet', unit: '篇', step: 1, target: 2, cycle: 'weekly' }
-      ],
-      trackers: [
-        { name: '账号日更挑战', category: '自媒体', color: 'blue', mode: 'up', offsetDays: 0 },
-        { name: '月度涨粉冲刺', category: '目标', color: 'amber', mode: 'down', offsetDays: 30 }
-      ]
+      zh: {
+        name: '自媒体日更',
+        desc: '内容输出、互动与账号成长周期',
+        goals: [
+          { label: '发帖输出', category: '社媒', color: 'blue', unit: '条', step: 1, target: 3, cycle: 'daily' },
+          { label: '互动回复', category: '社媒', color: 'teal', unit: '条', step: 1, target: 5, cycle: 'daily' },
+          { label: '深度长文', category: '内容', color: 'violet', unit: '篇', step: 1, target: 2, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: '账号日更挑战', category: '自媒体', color: 'blue', mode: 'up', offsetDays: 0 },
+          { name: '月度涨粉冲刺', category: '目标', color: 'amber', mode: 'down', offsetDays: 30 }
+        ]
+      },
+      en: {
+        name: 'Creator Daily',
+        desc: 'Posts, replies & channel growth milestones',
+        goals: [
+          { label: 'Publish posts', category: 'Social', color: 'blue', unit: 'posts', step: 1, target: 3, cycle: 'daily' },
+          { label: 'Engage & reply', category: 'Social', color: 'teal', unit: 'replies', step: 1, target: 5, cycle: 'daily' },
+          { label: 'Long-form article', category: 'Content', color: 'violet', unit: 'pcs', step: 1, target: 2, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: 'Daily posting streak', category: 'Creator', color: 'blue', mode: 'up', offsetDays: 0 },
+          { name: 'Monthly growth sprint', category: 'Goal', color: 'amber', mode: 'down', offsetDays: 30 }
+        ]
+      }
     },
     {
       id: 'indie',
-      name: '独立开发',
-      desc: '编码投入、提交节奏与上线倒计时',
-      goals: [
-        { label: '核心开发', category: '编码', color: 'blue', unit: '小时', step: 1, target: 4, cycle: 'daily' },
-        { label: '提交 / 修复', category: '交付', color: 'teal', unit: '次', step: 1, target: 3, cycle: 'daily' },
-        { label: '开发日志宣发', category: '增长', color: 'amber', unit: '篇', step: 1, target: 3, cycle: 'weekly' }
-      ],
-      trackers: [
-        { name: '当前版本开发', category: '产品', color: 'blue', mode: 'up', offsetDays: 0 },
-        { name: '公开上线倒计时', category: '里程碑', color: 'rose', mode: 'down', offsetDays: 14 }
-      ]
+      zh: {
+        name: '独立开发',
+        desc: '编码投入、提交节奏与上线倒计时',
+        goals: [
+          { label: '核心开发', category: '编码', color: 'blue', unit: '小时', step: 1, target: 4, cycle: 'daily' },
+          { label: '提交 / 修复', category: '交付', color: 'teal', unit: '次', step: 1, target: 3, cycle: 'daily' },
+          { label: '开发日志宣发', category: '增长', color: 'amber', unit: '篇', step: 1, target: 3, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: '当前版本开发', category: '产品', color: 'blue', mode: 'up', offsetDays: 0 },
+          { name: '公开上线倒计时', category: '里程碑', color: 'rose', mode: 'down', offsetDays: 14 }
+        ]
+      },
+      en: {
+        name: 'Indie Dev',
+        desc: 'Deep coding, shipping & launch countdown',
+        goals: [
+          { label: 'Deep coding', category: 'Build', color: 'blue', unit: 'hrs', step: 1, target: 4, cycle: 'daily' },
+          { label: 'Commits / fixes', category: 'Ship', color: 'teal', unit: 'commits', step: 1, target: 3, cycle: 'daily' },
+          { label: 'Build in public', category: 'Growth', color: 'amber', unit: 'posts', step: 1, target: 3, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: 'Current release build', category: 'Product', color: 'blue', mode: 'up', offsetDays: 0 },
+          { name: 'Public launch', category: 'Launch', color: 'rose', mode: 'down', offsetDays: 14 }
+        ]
+      }
     },
     {
       id: 'health',
-      name: '学习与健康',
-      desc: '阅读专注、饮水习惯与运动体能',
-      goals: [
-        { label: '专注阅读', category: '学习', color: 'violet', unit: '分钟', step: 15, target: 30, cycle: 'daily' },
-        { label: '喝水打卡', category: '健康', color: 'teal', unit: '杯', step: 1, target: 8, cycle: 'daily' },
-        { label: '有氧 / 力量训练', category: '运动', color: 'rose', unit: '次', step: 1, target: 3, cycle: 'weekly' }
-      ],
-      trackers: [
-        { name: '早睡规律作息', category: '习惯', color: 'teal', mode: 'up', offsetDays: 0 },
-        { name: '阶段体能检测', category: '运动', color: 'amber', mode: 'down', offsetDays: 30 }
-      ]
+      zh: {
+        name: '学习与健康',
+        desc: '阅读专注、饮水习惯与运动体能',
+        goals: [
+          { label: '专注阅读', category: '学习', color: 'violet', unit: '分钟', step: 15, target: 30, cycle: 'daily' },
+          { label: '喝水打卡', category: '健康', color: 'teal', unit: '杯', step: 1, target: 8, cycle: 'daily' },
+          { label: '有氧 / 力量训练', category: '运动', color: 'rose', unit: '次', step: 1, target: 3, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: '早睡规律作息', category: '习惯', color: 'teal', mode: 'up', offsetDays: 0 },
+          { name: '阶段体能检测', category: '运动', color: 'amber', mode: 'down', offsetDays: 30 }
+        ]
+      },
+      en: {
+        name: 'Study & Health',
+        desc: 'Reading focus, hydration & weekly workouts',
+        goals: [
+          { label: 'Focused reading', category: 'Study', color: 'violet', unit: 'min', step: 15, target: 30, cycle: 'daily' },
+          { label: 'Drink water', category: 'Health', color: 'teal', unit: 'cups', step: 1, target: 8, cycle: 'daily' },
+          { label: 'Cardio / strength', category: 'Fitness', color: 'rose', unit: 'sessions', step: 1, target: 3, cycle: 'weekly' }
+        ],
+        trackers: [
+          { name: 'Early sleep habit', category: 'Habit', color: 'teal', mode: 'up', offsetDays: 0 },
+          { name: 'Fitness check-in', category: 'Fitness', color: 'amber', mode: 'down', offsetDays: 30 }
+        ]
+      }
     }
   ];
+
+  var I18N = {
+    zh: {
+      appTitle: '待办清单',
+      compactTip: '收起为横栏',
+      historyTip: '按时间回顾：月历 / 月总结',
+      minTip: '最小化到托盘',
+      manageTags: '管理标签',
+      newTaskPh: '添加待办，回车保存…',
+      newTaskTip: '也可以直接 Ctrl+V 粘贴图片',
+      monAria: '日常监控与周期追踪',
+      progressLabel: '完成进度',
+      clearDone: '归档已完成',
+      clearDoneTip: '从待办列表移入回顾，可在回顾中恢复',
+      settingsTitle: '设置',
+      settingsSub: '外观、语言与回顾选项',
+      closeSettings: '关闭设置',
+      backTodo: '返回待办',
+      historyTitle: '回顾',
+      closeHistory: '关闭回顾',
+      prevPeriod: '上一周期',
+      nextPeriod: '下一周期',
+      cbTodo: '未完成',
+      cbDone: '已完成',
+      expandTodo: '展开待办',
+      expand: '展开',
+      closeImage: '关闭图片',
+      confirmDelImgTitle: '删除这张图片？',
+      confirmDelImgDesc: '删除后不能撤销，图片原文件也会一起删掉。',
+      cancel: '取消',
+      del: '删除',
+      save: '保存',
+      confirm: '确定',
+      undo: '撤销',
+
+      today: '今天',
+      tomorrow: '明天',
+      yesterday: '昨天',
+      allFilter: '全部',
+      tagNone: '无标签',
+      tagButton: '标签',
+      newTaskTagHead: '新建待办的标签',
+      newTaskTagHint: '稍后也可以在编辑待办时单独修改标签与日期。',
+      newTaskTagTitle: '新待办标签：{name}',
+      newTaskTagTitleNone: '选择新待办的标签',
+      tagManageHead: '管理标签',
+      tagManageEmpty: '还没有标签，先创建一个吧。',
+      tagNewPh: '新标签名称',
+      tagAddTitle: '添加标签',
+      tagDelTitle: '删除标签',
+      tagManageHint: '删除标签只会移除标记，不会删除待办。',
+      tagExists: '标签「{name}」已存在',
+      pinOn: '已置顶，点击取消置顶',
+      pinOff: '未置顶，点击置顶',
+      closeExit: '退出 BlueTodo',
+      closeTray: '最小化到托盘',
+      lockUnlock: '解锁编辑',
+      lockLock: '锁定',
+      lockTitleUnlock: '解锁编辑',
+      lockTitleLock: '锁定，防止误触',
+      lockNoteXlarge: '已锁定 · 点右上角 <b>解锁编辑</b>',
+      lockNoteHotkey: '已锁定 · <b>勾选 / 计数</b>可用 · <b>{hotkey}</b> 解锁',
+      lockNoteNoHotkey: '已锁定 · <b>勾选 / 计数</b>可用 · 点右上角解锁',
+
+      picTodoDefault: '图片待办',
+      actImg: '添加图片',
+      actSub: '添加步骤',
+      actEdit: '编辑待办',
+      actArchive: '归档到回顾',
+      actDel: '删除待办',
+      actExpandSubs: '展开 / 收起步骤',
+      markTodo: '标记为未完成',
+      markDone: '标记为完成',
+      subCount: '步骤',
+      doneGroup: '已完成',
+      doneGroupTip: '显示 / 隐藏已完成',
+      imgView: '查看图片',
+      imgViewSortable: '（可拖动排序）',
+      imgAlt: '待办图片',
+      imgDel: '删除图片',
+      imgPendingNote: '已粘贴 {n} 张图片 · 回车保存到新待办',
+      imgPendingAlt: '待添加图片',
+      imgPendingDel: '移除图片',
+      subNewPh: '步骤名称，回车添加',
+      subCollapse: '收起',
+      subCollapseTip: '收起步骤',
+      subAdd: '添加步骤',
+      subDel: '删除步骤',
+      editHead: '编辑待办内容与截止日期',
+      editTitlePh: '待办内容',
+      editDueHint: '截止日期（可选）',
+      emptyFilterTitle: '这个标签下还没有待办',
+      emptyFilterDesc: '换个标签看看，或者在编辑待办时给它加上这个标签。',
+      emptyFilterBtn: '查看全部待办',
+      emptyLockedTitle: '还没有待办',
+      emptyLockedDescKey: '点击右上角「解锁编辑」，或按 {hotkey} 解锁后，在上方输入框添加第一件事。',
+      emptyLockedDescNoKey: '点击右上角「解锁编辑」后，在上方输入框添加第一件事。',
+      emptyLockedBtn: '解锁开始使用',
+      emptyUnlockedTitle: '还没有待办',
+      emptyUnlockedDesc: '在上方输入框写下第一件事，按回车保存。之后可以添加步骤、打标签、设截止日期。',
+      emptyUnlockedBtn: '添加第一条待办',
+      archivedTitle: '待办都归档了',
+      archivedDesc: '已完成的待办移入了「回顾」，可以按天、按月查看，也可以在那里恢复。',
+      archivedBtn: '打开回顾',
+
+      toastDeleted: '已删除「{name}」',
+      toastUnlockArchive: '请先解锁编辑后再归档',
+      toastArchivedOne: '已归档「{name}」· 点顶部日历「回顾」可随时恢复',
+      toastArchivedBatch: '已归档 {n} 条 · 点顶部日历「回顾」可随时恢复',
+      toastNoCompleted: '当前没有已完成的待办',
+      toastUnlockRestore: '请先解锁编辑，再恢复归档待办',
+      toastRestored: '已恢复到待办列表',
+      toastImgNeedDesktop: '图片功能需要在桌面版中使用',
+      toastPasteNeedDesktop: '粘贴图片需要在桌面版中使用',
+      toastImgAdded: '已添加图片',
+      toastTaskMissing: '待办已不存在',
+      toastImgPastedMax: '一次最多先放 10 张图片',
+      toastImgReading: '正在读取剪贴板图片…',
+      toastImgPastedNew: '图片已粘贴，回车保存到新待办',
+      toastImgPastedCancel: '已取消待添加的图片',
+      toastImgDeleted: '已删除图片',
+      toastImgSorted: '图片顺序已调整',
+      toastImgAddFail: '添加图片失败',
+      toastImgPruned: '已清理 {n} 张未使用图片',
+      toastImgPruneNone: '没有需要清理的图片',
+      toastImgPastedName: '粘贴的图片.png',
+
+      tabCal: '月历',
+      tabWeek: '周总结',
+      tabSummary: '月度总结',
+      thisWeek: '本周',
+      thisMonth: '本月',
+      calDays: ['一', '二', '三', '四', '五', '六', '日'],
+      subWeekCount: '{y} 年 · {n} 条记录{arch}',
+      subWeekArch: ' · 含归档 {n} 条',
+      subWeekEmpty: '按时间查看每周填写过的待办',
+      subMonthCount: '{m} 月 {n} 条记录{arch} · 点击日期查看',
+      subMonthEmpty: '按时间查看每天填写过的待办',
+      dayMetaAdded: '新增 {n} 条',
+      dayMetaDue: ' · 截止 {n} 条',
+      dayEmpty: '这一天还没有记录<br>换个日期看看吧',
+      dayAdded: '当天新增',
+      dayDue: '当天截止',
+      metaSteps: '步骤 {done}/{total}',
+      metaImages: '图片 {n}',
+      metaArchived: '已归档',
+      metaDue: '截止 {due}',
+      addedAt: '添加于 {t}',
+      doneAt: '完成于 {t}',
+      doneTimeUnknown: '时间未记录',
+      pending: '未完成',
+      restoreBtn: '恢复',
+      sumEmptyWeek: '这一周还没有填写过待办<br>换个星期看看',
+      sumEmptyMonth: '这个月还没有填写过待办<br>切到「月历」或上个月看看',
+      statAdded: '新增待办',
+      statDone: '已完成',
+      statRate: '完成率',
+      statDays: '活跃天数',
+      tagDist: '标签分布',
+      tagDistNoneWeek: '本周没有使用标签',
+      tagDistNoneMonth: '本月没有使用标签',
+      dailyFill: '每日填写 ',
+      copySummary: '复制总结',
+      sumDayMeta: '{total} 条 · 完成 {done}',
+      sumWeekTitleSuffix: ' 周总结',
+      sumMonthTitle: '{y} 年 {m} 月待办回顾',
+      sumExportMeta: '新增 {total} 条 · 完成 {done} 条 · 完成率 {rate}% · 活跃 {days} 天',
+      sumExportTags: '标签：',
+      sumExportDayMeta: '{total} 条 / 完成 {done}',
+      sumExportArchived: '  (已归档)',
+      copyWeekDone: '已复制本周总结',
+      copyMonthDone: '已复制本月总结',
+      copyEmptyWeek: '本周还没有记录',
+      copyEmptyMonth: '本月还没有记录',
+      copyFail: '复制失败，请改用导出数据',
+
+      setOnbTitle: '新手使用教程',
+      setOnbDesc: '30 秒看懂核心功能',
+      setOnbBtn: '重新查看',
+      setLangTitle: '界面语言 / Language',
+      setLangDesc: '切换软件显示语言（不改动已自定义的待办内容）',
+      setLangZh: '简体中文',
+      setLangEn: 'English',
+      setFontTitle: '字体大小',
+      setFontDesc: '调整待办、回顾和设置里的文字大小；「视障人士」约放大到 2 倍',
+      fontSmall: '小',
+      fontNormal: '标准',
+      fontLarge: '大',
+      fontXlarge: '视障人士',
+      setCloseTitle: '点击 × 时',
+      setCloseDesc: '选择关闭按钮的行为；最小化到托盘后可从托盘图标重新打开',
+      closeOptTray: '最小化到托盘',
+      closeOptExit: '直接退出',
+      setWeekTitle: '周总结',
+      setWeekDesc: '在「回顾」里增加一个按周查看待办的页面',
+      setWeekNote: '默认关闭。打开后，「回顾」顶部才会出现「周总结」；不需要时关掉即可，不影响月历和月总结。',
+      setWeekTipOn: '关闭周总结',
+      setWeekTipOff: '开启周总结',
+      setAaTitle: '自动归档',
+      setAaDesc: '每月按设定时间自动将已完成待办移入「回顾」（锁定态照常执行）',
+      setAaTipOn: '关闭自动归档',
+      setAaTipOff: '开启自动归档',
+      setAaMonthly: '每月',
+      setAaDaySuffix: ' 日',
+      setAaTime: '时间',
+      setAaNext: '下次自动归档：',
+      setAaClampNote: '若当月天数少于所选日期，将按当月最后一天触发。',
+      setAaOff: '已关闭',
+      setAaNowBtn: '立即归档已完成',
+      setAaBadTime: '请选择有效时间 (HH:mm)',
+      setAaToastAuto: '已自动归档 {n} 条 · 点顶部日历「回顾」可随时恢复',
+      setDataTitle: '数据存储位置',
+      setDataReading: '正在读取…',
+      setDataOpen: '打开数据文件夹',
+      setDataChoose: '选择新位置',
+      setDataClean: '清理未使用图片',
+      setDataPending: '新位置已记录：<span class="set-path">{path}</span><br>重启后生效（若 × 是最小化到托盘，请从托盘菜单退出后重新打开）。请先把旧数据文件夹里的 <b>todos.json</b> 和 <b>images</b> 文件夹复制到新位置。',
+      setDataNote: '图片保存在数据文件夹的 <b>images</b> 子文件夹；换位置后请手动迁移 todos.json 和 images。',
+      setDataPendingToast: '新数据位置已记录 · 重启后生效',
+      setDataDirErr: '无法设置数据位置',
+      setDataCleaningToast: '正在清理未使用图片…',
+      setVersionNote: 'BlueTodo {ver} · 本地存储 · 无账号',
+
+      setUpdTitle: '版本与更新',
+      setUpdDesc: '当前版本 v{ver} · 从 GitHub 检测并下载更新包',
+      setUpdBtn: '检查更新',
+      setUpdChecking: '检查中…',
+      setUpdCheckingNote: '正在向 GitHub 检查最新版本…',
+      setUpdAutoLabel: '启动时自动检测新版本（关闭后完全不联网）',
+      setUpdAutoOnTip: '关闭启动自动检测',
+      setUpdAutoOffTip: '开启启动自动检测',
+      setUpdFound: '🎉 发现新版本 <b>{tag}</b>',
+      setUpdDlBtn: '直接下载新版 (.zip)',
+      setUpdCopyBtn: '复制下载链接',
+      setUpdCopyPageBtn: '复制 GitHub 下载页链接',
+      setUpdTip: '下载后关闭软件，解压覆盖程序目录即可（本地 todos.json 数据不会丢失）。',
+      setUpdLatest: '当前已是最新版本（v{ver}）。',
+      setUpdLatestToast: '当前已是最新版本 (v{ver})',
+      setUpdFoundToast: '发现新版本 {tag} · 点击卡片下方即可下载',
+      setUpdBannerToast: '发现新版本 {tag}',
+      setUpdGo: '去更新',
+      setUpdErrTimeout: '连接更新源超时，请检查网络或复制链接查看',
+      setUpdErrFail: '检查更新失败',
+      setUpdErrNoXhr: '当前环境不支持联网检测',
+      setUpdUnsafeUrl: '下载链接校验未通过，请复制链接在浏览器打开',
+      setUpdDlStarted: '已开始从 GitHub 下载 · 若较慢可点「复制下载链接」用浏览器下载',
+      setUpdCopied: '已复制链接',
+      setUpdCopiedBrowser: '已复制下载链接，可粘贴到系统浏览器下载',
+      setUpdCopyFail: '复制失败，请手动访问 GitHub Releases',
+      setUpdBadgeTip: '设置（发现新版本 {tag}）',
+
+      monPanelTitle: '日常监控',
+      monPanelExpand: '展开监控面板',
+      monPanelCollapse: '折叠监控面板',
+      monGoalDefaultTitle: '每日目标',
+      monTrkDefaultTitle: '天数追踪',
+      monTplBtn: '模板',
+      monTplTip: '套用预设监控模板',
+      monBadgeDone: '{done}/{total} 达标',
+      monSummaryItems0: '{title} 0 项',
+      monEmptyGuideText: '在这里记录每日打卡与重要天数，不用自己从零配置。',
+      monEmptyGuideUnlock: '解锁并开始配置',
+      monEmptyGuideTpl: '一键套用预设模板',
+      monEmptyGuideAddGoal: '+ 手动加目标',
+      monEmptyGuideAddTrk: '+ 手动加天数',
+      monEditTitleTip: '修改区块标题',
+      monAddGoal: '目标',
+      monAddGoalTip: '新增目标项',
+      monAddTrk: '追踪',
+      monAddTrkTip: '添加追踪项',
+      monTitlePh: '区块标题',
+      monMore: '更多',
+      monCollapse: '收起',
+      monMoreTip: '展开或收起更多属性',
+      monGoalNamePh: '目标名称，如 专注阅读',
+      monGoalTargetPh: '目标',
+      monGoalTargetTip: '周期目标数值',
+      monGoalUnitPh: '单位(可选)',
+      monGoalUnitTip: '显示单位，如 条 / 分钟',
+      monGoalStepPh: '步长',
+      monGoalStepTip: '每次点击 +/- 增减数值',
+      monGoalCycleTip: '重置周期',
+      monGoalCatPh: '分类(可选)',
+      monGoalEmptyLocked: '暂无目标项（解锁后可添加或套用右上「模板」）',
+      monGoalEmptyUnlocked: '暂无目标项，点「+ 目标」添加或点右上「模板」一键套用',
+      monTrkNamePh: '追踪名称',
+      monTrkUp: '正计时',
+      monTrkDown: '倒计时',
+      monTrkModeAria: '计时模式',
+      monTrkDateUpTip: '开始日期',
+      monTrkDateDownTip: '目标日期',
+      monTrkCatPh: '分类(可选)',
+      monTrkEmptyLocked: '暂无追踪项（解锁后可添加）',
+      monTrkEmptyUnlocked: '暂无进行中追踪项，点击右上「+ 追踪」添加',
+      monColorAria: '选择颜色',
+      monArchivedLabel: '已归档 ({n})',
+      monPause: '暂停',
+      monResume: '恢复',
+      monPauseTip: '暂停并锁定当前天数',
+      monResumeTip: '恢复天数递增',
+      monArchiveBtn: '归档',
+      monArchiveTip: '归档至底部折叠区',
+      monRestoreBtn: '恢复',
+      monRestoreTip: '恢复到活跃追踪',
+      monEditGoalTip: '编辑目标',
+      monDelGoalTip: '删除目标',
+      monEditTrkTip: '编辑追踪项',
+      monDelTrkTip: '删除追踪项',
+      monDelArchTip: '删除已归档项',
+      monStepDec: '减 {step}',
+      monStepInc: '加 {step}',
+      monStepSuffix: '（步长 {step}）',
+      monTipDownDate: '目标日期 {date}',
+      monTipUpDate: '开始日期 {date}{status}',
+      monPausedSuffix: '（已暂停）',
+      monActiveSuffix: '（进行中）',
+      monDayUp: 'Day {n}',
+      monDayPaused: 'Day {n} · 暂停',
+      monDownLeft: '剩 {n} 天',
+      monDownToday: '就是今天',
+      monDownOverdue: '已过 {n} 天',
+      monDownArchTarget: '目标 {date}',
+      monTplHead: '套用预设模板',
+      monTplHint: '将同时替换当前目标项与追踪项（支持 4.5 秒内撤销）。',
+      monTplApplied: '已套用「{name}」模板',
+      monNeedTitle: '请输入区块标题',
+      monNeedGoalName: '请输入目标名称',
+      monNeedTarget: '目标数值需为不小于 1 的整数',
+      monNeedStep: '步长需为不小于 1 的整数',
+      monMaxGoals: '最多支持 20 个目标项',
+      monNeedTrkName: '请输入追踪名称',
+      monNeedTrkDate: '请选择有效日期',
+      monMaxTrk: '最多支持 50 个追踪项',
+      monDelGoalToast: '已删除目标「{name}」',
+      monArchTrkToast: '已归档「{name}」',
+      monRestTrkToast: '已恢复「{name}」',
+      monDelTrkToast: '已删除追踪「{name}」',
+      cycleLabels: { daily: '每日', weekly: '每周', monthly: '每月', none: '不重置' },
+      cycleShort: { daily: '日', weekly: '周', monthly: '月', none: '总' },
+
+      onbAria: '新手使用教程',
+      onbStepBadge: '第 {cur} / {total} 步',
+      onbSkip: '跳过',
+      onbPrev: '上一步',
+      onbNext: '下一步',
+      onbStart: '开始使用',
+      onbUnlockTpl: '解锁并选模板',
+      onb1Title: '先认识锁定和解锁',
+      onb1DescKey: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或按快捷键 <b>{hotkey}</b>。',
+      onb1DescNoKey: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或使用解锁快捷键。',
+      onb2Title: '每日目标与天数追踪',
+      onb2Desc: '上方监控区可记录日常打卡次数与正/倒计时天数，跨天会自动归档清零；不知道怎么配，解锁后点<b>「模板」</b>即可一键套用常用方案。',
+      onb3Title: '手动归档与自动归档',
+      onb3Desc: '解锁后可点待办右侧小盒子图标单条归档，或点底部<b>「归档已完成」</b>批量收起；归档内容全部保存在顶部日历<b>「回顾」</b>中随时可恢复；点右下角齿轮<b>「设置」</b>可开关和修改每月自动归档日。'
+    },
+    en: {
+      appTitle: 'BlueTodo',
+      compactTip: 'Collapse to compact bar',
+      historyTip: 'History: Calendar / Summary',
+      minTip: 'Minimize to tray',
+      manageTags: 'Manage tags',
+      newTaskPh: 'Add a task, Enter to save…',
+      newTaskTip: 'You can also Ctrl+V to paste images',
+      monAria: 'Daily Goals & Day Trackers',
+      progressLabel: 'Progress',
+      clearDone: 'Archive Done',
+      clearDoneTip: 'Move completed tasks to History (restorable anytime)',
+      settingsTitle: 'Settings',
+      settingsSub: 'Appearance, language & archive options',
+      closeSettings: 'Close settings',
+      backTodo: 'Back to tasks',
+      historyTitle: 'History',
+      closeHistory: 'Close history',
+      prevPeriod: 'Previous period',
+      nextPeriod: 'Next period',
+      cbTodo: 'To Do',
+      cbDone: 'Done',
+      expandTodo: 'Expand tasks',
+      expand: 'Expand',
+      closeImage: 'Close preview',
+      confirmDelImgTitle: 'Delete this image?',
+      confirmDelImgDesc: 'This cannot be undone and the local image file will be deleted.',
+      cancel: 'Cancel',
+      del: 'Delete',
+      save: 'Save',
+      confirm: 'OK',
+      undo: 'Undo',
+
+      today: 'Today',
+      tomorrow: 'Tomorrow',
+      yesterday: 'Yesterday',
+      allFilter: 'All',
+      tagNone: 'No tag',
+      tagButton: 'Tag',
+      newTaskTagHead: 'Tag for new task',
+      newTaskTagHint: 'You can change tags and due date later when editing the task.',
+      newTaskTagTitle: 'New task tag: {name}',
+      newTaskTagTitleNone: 'Select tag for new task',
+      tagManageHead: 'Manage tags',
+      tagManageEmpty: 'No tags yet. Create one below.',
+      tagNewPh: 'New tag name',
+      tagAddTitle: 'Add tag',
+      tagDelTitle: 'Delete tag',
+      tagManageHint: 'Deleting a tag removes only the label, not your tasks.',
+      tagExists: 'Tag "{name}" already exists',
+      pinOn: 'Pinned on top (click to unpin)',
+      pinOff: 'Not pinned (click to pin on top)',
+      closeExit: 'Exit BlueTodo',
+      closeTray: 'Minimize to tray',
+      lockUnlock: 'Unlock',
+      lockLock: 'Lock',
+      lockTitleUnlock: 'Unlock to edit',
+      lockTitleLock: 'Lock to prevent accidental edits',
+      lockNoteXlarge: 'Locked · Click <b>Unlock</b> above',
+      lockNoteHotkey: 'Locked · <b>Check / Count</b> active · <b>{hotkey}</b>',
+      lockNoteNoHotkey: 'Locked · <b>Check / Count</b> active · Click Unlock',
+
+      picTodoDefault: 'Image task',
+      actImg: 'Add image',
+      actSub: 'Add step',
+      actEdit: 'Edit task',
+      actArchive: 'Archive to History',
+      actDel: 'Delete task',
+      actExpandSubs: 'Expand / collapse steps',
+      markTodo: 'Mark as active',
+      markDone: 'Mark as done',
+      subCount: 'steps',
+      doneGroup: 'Completed',
+      doneGroupTip: 'Show / hide completed',
+      imgView: 'View image',
+      imgViewSortable: ' (drag to reorder)',
+      imgAlt: 'Task image',
+      imgDel: 'Delete image',
+      imgPendingNote: '{n} image(s) pasted · Enter to save with new task',
+      imgPendingAlt: 'Pending image',
+      imgPendingDel: 'Remove image',
+      subNewPh: 'Step name, Enter to add',
+      subCollapse: 'Hide',
+      subCollapseTip: 'Collapse steps',
+      subAdd: 'Add step',
+      subDel: 'Delete step',
+      editHead: 'Edit task & due date',
+      editTitlePh: 'Task title',
+      editDueHint: 'Due date (optional)',
+      emptyFilterTitle: 'No tasks with this tag',
+      emptyFilterDesc: 'Try another filter or assign this tag when editing a task.',
+      emptyFilterBtn: 'Show all tasks',
+      emptyLockedTitle: 'No tasks yet',
+      emptyLockedDescKey: 'Click "Unlock" above or press {hotkey} to add your first task.',
+      emptyLockedDescNoKey: 'Click "Unlock" above to add your first task.',
+      emptyLockedBtn: 'Unlock to start',
+      emptyUnlockedTitle: 'No tasks yet',
+      emptyUnlockedDesc: 'Type your first task above and press Enter. You can add steps, tags, and due dates anytime.',
+      emptyUnlockedBtn: 'Add first task',
+      archivedTitle: 'All tasks archived',
+      archivedDesc: 'Completed tasks are stored in History where you can review or restore them.',
+      archivedBtn: 'Open History',
+
+      toastDeleted: 'Deleted "{name}"',
+      toastUnlockArchive: 'Please unlock before archiving tasks',
+      toastArchivedOne: 'Archived "{name}" · Check calendar History above to restore',
+      toastArchivedBatch: 'Archived {n} task(s) · Check calendar History above to restore',
+      toastNoCompleted: 'No completed tasks to archive',
+      toastUnlockRestore: 'Please unlock before restoring archived tasks',
+      toastRestored: 'Restored to active list',
+      toastImgNeedDesktop: 'Images require the Windows desktop app',
+      toastPasteNeedDesktop: 'Pasting images requires the Windows desktop app',
+      toastImgAdded: 'Image added',
+      toastTaskMissing: 'Task no longer exists',
+      toastImgPastedMax: 'Up to 10 pending images at once',
+      toastImgReading: 'Reading clipboard image…',
+      toastImgPastedNew: 'Image pasted, press Enter to save task',
+      toastImgPastedCancel: 'Cleared pending images',
+      toastImgDeleted: 'Image deleted',
+      toastImgSorted: 'Image order updated',
+      toastImgAddFail: 'Failed to add image',
+      toastImgPruned: 'Cleaned {n} unused image(s)',
+      toastImgPruneNone: 'No unused images to clean',
+      toastImgPastedName: 'pasted-image.png',
+
+      tabCal: 'Calendar',
+      tabWeek: 'Weekly',
+      tabSummary: 'Monthly',
+      thisWeek: 'This Week',
+      thisMonth: 'This Month',
+      calDays: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+      subWeekCount: '{y} · {n} item(s){arch}',
+      subWeekArch: ' · {n} archived',
+      subWeekEmpty: 'Browse your weekly task history',
+      subMonthCount: '{m} · {n} item(s){arch} · Pick a day',
+      subMonthEmpty: 'Browse your daily task history',
+      dayMetaAdded: '{n} added',
+      dayMetaDue: ' · {n} due',
+      dayEmpty: 'No records for this day<br>Pick another date',
+      dayAdded: 'Added on this day',
+      dayDue: 'Due on this day',
+      metaSteps: 'Steps {done}/{total}',
+      metaImages: '{n} image(s)',
+      metaArchived: 'Archived',
+      metaDue: 'Due {due}',
+      addedAt: 'Added {t}',
+      doneAt: 'Done {t}',
+      doneTimeUnknown: 'time not recorded',
+      pending: 'Active',
+      restoreBtn: 'Restore',
+      sumEmptyWeek: 'No tasks recorded this week<br>Try another week',
+      sumEmptyMonth: 'No tasks recorded this month<br>Try Calendar or previous month',
+      statAdded: 'Added',
+      statDone: 'Completed',
+      statRate: 'Rate',
+      statDays: 'Active Days',
+      tagDist: 'By Tag',
+      tagDistNoneWeek: 'No tags used this week',
+      tagDistNoneMonth: 'No tags used this month',
+      dailyFill: 'Daily Log ',
+      copySummary: 'Copy Summary',
+      sumDayMeta: '{total} total · {done} done',
+      sumWeekTitleSuffix: ' Weekly Summary',
+      sumMonthTitle: '{m} {y} Summary',
+      sumExportMeta: 'Added {total} · Done {done} · Rate {rate}% · {days} active day(s)',
+      sumExportTags: 'Tags: ',
+      sumExportDayMeta: '{total} total / {done} done',
+      sumExportArchived: '  (Archived)',
+      copyWeekDone: 'Weekly summary copied',
+      copyMonthDone: 'Monthly summary copied',
+      copyEmptyWeek: 'No records this week',
+      copyEmptyMonth: 'No records this month',
+      copyFail: 'Copy failed; please use Export data instead',
+
+      setOnbTitle: 'Quick Tutorial',
+      setOnbDesc: 'Learn core features in 30s',
+      setOnbBtn: 'Replay',
+      setLangTitle: 'Language / 界面语言',
+      setLangDesc: 'Switch UI language (custom task titles stay untouched)',
+      setLangZh: '简体中文',
+      setLangEn: 'English',
+      setFontTitle: 'Font Size',
+      setFontDesc: 'Adjust text scale across lists, history & settings; XL scales ~2x',
+      fontSmall: 'S',
+      fontNormal: 'Std',
+      fontLarge: 'L',
+      fontXlarge: 'XL',
+      setCloseTitle: 'On × Click',
+      setCloseDesc: 'Choose close button behavior; reopen from system tray when minimized',
+      closeOptTray: 'Minimize to Tray',
+      closeOptExit: 'Exit',
+      setWeekTitle: 'Weekly Review',
+      setWeekDesc: 'Show a Weekly tab inside History',
+      setWeekNote: 'Off by default. Enable to browse tasks week by week without affecting Calendar or Monthly views.',
+      setWeekTipOn: 'Disable Weekly Review',
+      setWeekTipOff: 'Enable Weekly Review',
+      setAaTitle: 'Auto-Archive',
+      setAaDesc: 'Automatically archive completed tasks monthly (works even while locked)',
+      setAaTipOn: 'Disable Auto-Archive',
+      setAaTipOff: 'Enable Auto-Archive',
+      setAaMonthly: 'Day',
+      setAaDaySuffix: '',
+      setAaTime: 'Time',
+      setAaNext: 'Next auto-archive: ',
+      setAaClampNote: 'Clamps to the last day of shorter months.',
+      setAaOff: 'Off',
+      setAaNowBtn: 'Archive Done Now',
+      setAaBadTime: 'Please select a valid time (HH:mm)',
+      setAaToastAuto: 'Auto-archived {n} task(s) · Check calendar History above to restore',
+      setDataTitle: 'Data Folder',
+      setDataReading: 'Reading…',
+      setDataOpen: 'Open Folder',
+      setDataChoose: 'Change Folder',
+      setDataClean: 'Clean Unused Images',
+      setDataPending: 'New path saved: <span class="set-path">{path}</span><br>Restart app to apply. Copy your existing <b>todos.json</b> and <b>images</b> folder to the new path first.',
+      setDataNote: 'Images live in the <b>images</b> subfolder; copy todos.json & images manually when moving.',
+      setDataPendingToast: 'New data path saved · Restart to apply',
+      setDataDirErr: 'Unable to set data folder',
+      setDataCleaningToast: 'Cleaning unused images…',
+      setVersionNote: 'BlueTodo {ver} · Local Storage · No Account',
+
+      setUpdTitle: 'Version & Updates',
+      setUpdDesc: 'Current v{ver} · Check & download from GitHub',
+      setUpdBtn: 'Check Now',
+      setUpdChecking: 'Checking…',
+      setUpdCheckingNote: 'Checking latest release on GitHub…',
+      setUpdAutoLabel: 'Auto-check on startup (turn off for 100% offline)',
+      setUpdAutoOnTip: 'Disable startup update check',
+      setUpdAutoOffTip: 'Enable startup update check',
+      setUpdFound: '🎉 Update available: <b>{tag}</b>',
+      setUpdDlBtn: 'Download (.zip)',
+      setUpdCopyBtn: 'Copy URL',
+      setUpdCopyPageBtn: 'Copy Releases URL',
+      setUpdTip: 'Extract and overwrite app files after closing (your local todos.json stays safe).',
+      setUpdLatest: 'You are up to date (v{ver}).',
+      setUpdLatestToast: 'Already on the latest version (v{ver})',
+      setUpdFoundToast: 'Update {tag} found · Download below',
+      setUpdBannerToast: 'Update {tag} available',
+      setUpdGo: 'Update',
+      setUpdErrTimeout: 'Update check timed out. Check network or copy the link.',
+      setUpdErrFail: 'Update check failed',
+      setUpdErrNoXhr: 'Network requests unsupported in this environment',
+      setUpdUnsafeUrl: 'Invalid download URL; please copy link to browser',
+      setUpdDlStarted: 'Downloading from GitHub… use "Copy URL" if slow',
+      setUpdCopied: 'Link copied',
+      setUpdCopiedBrowser: 'Download link copied to clipboard',
+      setUpdCopyFail: 'Copy failed; please visit GitHub Releases',
+      setUpdBadgeTip: 'Settings (Update {tag} available)',
+
+      monPanelTitle: 'Monitors',
+      monPanelExpand: 'Expand monitors panel',
+      monPanelCollapse: 'Collapse monitors panel',
+      monGoalDefaultTitle: 'Daily Goals',
+      monTrkDefaultTitle: 'Day Trackers',
+      monTplBtn: 'Presets',
+      monTplTip: 'Apply a preset template',
+      monBadgeDone: '{done}/{total} done',
+      monSummaryItems0: '{title} 0',
+      monEmptyGuideText: 'Track daily check-ins & day counters here — no manual setup needed.',
+      monEmptyGuideUnlock: 'Unlock to Setup',
+      monEmptyGuideTpl: 'Apply Preset Template',
+      monEmptyGuideAddGoal: '+ Add Goal',
+      monEmptyGuideAddTrk: '+ Add Tracker',
+      monEditTitleTip: 'Rename section',
+      monAddGoal: 'Goal',
+      monAddGoalTip: 'Add goal',
+      monAddTrk: 'Tracker',
+      monAddTrkTip: 'Add tracker',
+      monTitlePh: 'Section title',
+      monMore: 'More',
+      monCollapse: 'Less',
+      monMoreTip: 'Toggle advanced options',
+      monGoalNamePh: 'Goal name, e.g. Reading',
+      monGoalTargetPh: 'Target',
+      monGoalTargetTip: 'Cycle target count',
+      monGoalUnitPh: 'Unit (opt)',
+      monGoalUnitTip: 'Display unit, e.g. min / hrs',
+      monGoalStepPh: 'Step',
+      monGoalStepTip: 'Increment/decrement step',
+      monGoalCycleTip: 'Reset cycle',
+      monGoalCatPh: 'Category (opt)',
+      monGoalEmptyLocked: 'No goals yet (unlock to add or pick Presets)',
+      monGoalEmptyUnlocked: 'No goals yet — click "+ Goal" or "Presets" above',
+      monTrkNamePh: 'Tracker name',
+      monTrkUp: 'Up',
+      monTrkDown: 'Down',
+      monTrkModeAria: 'Counter mode',
+      monTrkDateUpTip: 'Start date',
+      monTrkDateDownTip: 'Target date',
+      monTrkCatPh: 'Category (opt)',
+      monTrkEmptyLocked: 'No trackers yet (unlock to add)',
+      monTrkEmptyUnlocked: 'No active trackers — click "+ Tracker" above',
+      monColorAria: 'Pick color',
+      monArchivedLabel: 'Archived ({n})',
+      monPause: 'Pause',
+      monResume: 'Resume',
+      monPauseTip: 'Pause & freeze day count',
+      monResumeTip: 'Resume counting',
+      monArchiveBtn: 'Archive',
+      monArchiveTip: 'Move to archived foldout',
+      monRestoreBtn: 'Restore',
+      monRestoreTip: 'Restore to active trackers',
+      monEditGoalTip: 'Edit goal',
+      monDelGoalTip: 'Delete goal',
+      monEditTrkTip: 'Edit tracker',
+      monDelTrkTip: 'Delete tracker',
+      monDelArchTip: 'Delete archived item',
+      monStepDec: 'Decrease by {step}',
+      monStepInc: 'Increase by {step}',
+      monStepSuffix: ' (step {step})',
+      monTipDownDate: 'Target {date}',
+      monTipUpDate: 'Start {date}{status}',
+      monPausedSuffix: ' (Paused)',
+      monActiveSuffix: ' (Active)',
+      monDayUp: 'Day {n}',
+      monDayPaused: 'Day {n} · Paused',
+      monDownLeft: '{n}d left',
+      monDownToday: 'Today',
+      monDownOverdue: '{n}d past',
+      monDownArchTarget: 'Due {date}',
+      monTplHead: 'Preset Templates',
+      monTplHint: 'Replaces current goals & trackers (4.5s undo available).',
+      monTplApplied: 'Applied "{name}" preset',
+      monNeedTitle: 'Please enter a section title',
+      monNeedGoalName: 'Please enter a goal name',
+      monNeedTarget: 'Target must be an integer >= 1',
+      monNeedStep: 'Step must be an integer >= 1',
+      monMaxGoals: 'Up to 20 goals supported',
+      monNeedTrkName: 'Please enter a tracker name',
+      monNeedTrkDate: 'Please pick a valid date',
+      monMaxTrk: 'Up to 50 trackers supported',
+      monDelGoalToast: 'Deleted goal "{name}"',
+      monArchTrkToast: 'Archived "{name}"',
+      monRestTrkToast: 'Restored "{name}"',
+      monDelTrkToast: 'Deleted tracker "{name}"',
+      cycleLabels: { daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', none: 'No Reset' },
+      cycleShort: { daily: 'D', weekly: 'W', monthly: 'M', none: 'All' },
+
+      onbAria: 'Getting Started Guide',
+      onbStepBadge: 'Step {cur} / {total}',
+      onbSkip: 'Skip',
+      onbPrev: 'Back',
+      onbNext: 'Next',
+      onbStart: 'Get Started',
+      onbUnlockTpl: 'Unlock & Presets',
+      onb1Title: 'Lock & Quick Actions',
+      onb1DescKey: 'BlueTodo stays locked to prevent misclicks, while you can still <b>check tasks</b> and tap <b>+/- counters</b>. Click <b>Unlock</b> above or press <b>{hotkey}</b> to edit.',
+      onb1DescNoKey: 'BlueTodo stays locked to prevent misclicks, while you can still <b>check tasks</b> and tap <b>+/- counters</b>. Click <b>Unlock</b> above to add or edit items.',
+      onb2Title: 'Daily Goals & Day Trackers',
+      onb2Desc: 'Track daily check-ins and count-up/countdown days in the top panel with auto period rollovers. Not sure where to start? Unlock and click <b>Presets</b> for 1-click setups.',
+      onb3Title: 'Manual & Auto Archiving',
+      onb3Desc: 'While unlocked, click the box icon on a task or <b>Archive Done</b> at the bottom to store completed items in <b>History</b> (calendar icon above). Configure monthly auto-archive in <b>Settings</b>.'
+    }
+  };
 
   var ICONS = {
     check: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -148,6 +899,144 @@
 
   function $(id) { return document.getElementById(id); }
 
+  function detectSystemLang() {
+    var nav = typeof navigator !== 'undefined' && navigator
+      ? (navigator.language || navigator.userLanguage || '')
+      : '';
+    return String(nav).toLowerCase().indexOf('zh') === 0 ? 'zh' : 'en';
+  }
+
+  function hasLegacyUserData(input) {
+    if (!input || typeof input !== 'object') return false;
+    return Array.isArray(input.tasks) || Array.isArray(input.tags) ||
+      !!input.goalMonitor || !!input.twitterMonitor ||
+      !!input.trackerMonitor || !!input.projectMonitor;
+  }
+
+  function resolveInitialLang(input) {
+    if (input && (input.lang === 'zh' || input.lang === 'en')) {
+      return input.lang;
+    }
+    if (hasLegacyUserData(input)) {
+      return 'zh';
+    }
+    return detectSystemLang();
+  }
+
+  function curLang() {
+    return (state && state.lang === 'en') ? 'en' : 'zh';
+  }
+
+  function isEn() {
+    return curLang() === 'en';
+  }
+
+  function t(key, vars) {
+    var dict = I18N[curLang()] || I18N.zh;
+    var val = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key] : I18N.zh[key];
+    if (val === undefined) return key;
+    if (typeof val !== 'string' || !vars) return val;
+    return val.replace(/\{([A-Za-z0-9_]+)\}/g, function (_, k) {
+      return Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : '';
+    });
+  }
+
+  function weekNames() {
+    return isEn() ? WEEK_EN : WEEK_ZH;
+  }
+
+  function cycleLabel(cycle) {
+    var map = t('cycleLabels');
+    return (map && map[cycle]) ? map[cycle] : cycle;
+  }
+
+  function cycleShort(cycle) {
+    var map = t('cycleShort');
+    return (map && map[cycle]) ? map[cycle] : '';
+  }
+
+  function defaultTagsForLang(lang) {
+    var list = DEFAULT_TAGS_I18N[lang === 'en' ? 'en' : 'zh'];
+    return list.map(function (tag) { return { id: tag.id, name: tag.name, color: tag.color }; });
+  }
+
+  function defaultGoalTitleForLang(lang) {
+    return lang === 'en' ? I18N.en.monGoalDefaultTitle : I18N.zh.monGoalDefaultTitle;
+  }
+
+  function defaultTrackerTitleForLang(lang) {
+    return lang === 'en' ? I18N.en.monTrkDefaultTitle : I18N.zh.monTrkDefaultTitle;
+  }
+
+  function switchLanguage(nextLang) {
+    if (nextLang !== 'zh' && nextLang !== 'en') return;
+    var prevLang = curLang();
+    if (nextLang === prevLang) return;
+    state.lang = nextLang;
+
+    var prevDefaultTags = DEFAULT_TAGS_I18N[prevLang];
+    var nextDefaultTags = DEFAULT_TAGS_I18N[nextLang];
+    if (Array.isArray(state.tags) && prevDefaultTags && nextDefaultTags) {
+      state.tags.forEach(function (tag) {
+        for (var i = 0; i < prevDefaultTags.length; i++) {
+          if (tag.id === prevDefaultTags[i].id && tag.name === prevDefaultTags[i].name) {
+            tag.name = nextDefaultTags[i].name;
+            break;
+          }
+        }
+      });
+    }
+
+    if (state.goalMonitor && state.goalMonitor.title === defaultGoalTitleForLang(prevLang)) {
+      state.goalMonitor.title = defaultGoalTitleForLang(nextLang);
+    }
+    if (state.trackerMonitor && (
+      state.trackerMonitor.title === defaultTrackerTitleForLang(prevLang) ||
+      (prevLang === 'zh' && state.trackerMonitor.title === '周期追踪')
+    )) {
+      state.trackerMonitor.title = defaultTrackerTitleForLang(nextLang);
+    }
+
+    save();
+    renderAll();
+  }
+
+  function applyStaticI18n() {
+    if (document.documentElement) {
+      document.documentElement.lang = isEn() ? 'en' : 'zh-CN';
+    }
+    if (document.querySelectorAll) {
+      var textNodes = document.querySelectorAll('[data-i18n]');
+      for (var i = 0; i < textNodes.length; i++) {
+        textNodes[i].textContent = t(textNodes[i].getAttribute('data-i18n'));
+      }
+      var titleNodes = document.querySelectorAll('[data-i18n-title]');
+      for (var j = 0; j < titleNodes.length; j++) {
+        titleNodes[j].setAttribute('title', t(titleNodes[j].getAttribute('data-i18n-title')));
+      }
+      var phNodes = document.querySelectorAll('[data-i18n-placeholder]');
+      for (var k = 0; k < phNodes.length; k++) {
+        phNodes[k].setAttribute('placeholder', t(phNodes[k].getAttribute('data-i18n-placeholder')));
+      }
+      var ariaNodes = document.querySelectorAll('[data-i18n-aria]');
+      for (var m = 0; m < ariaNodes.length; m++) {
+        ariaNodes[m].setAttribute('aria-label', t(ariaNodes[m].getAttribute('data-i18n-aria')));
+      }
+    }
+    if (els.newTask) {
+      els.newTask.setAttribute('placeholder', t('newTaskPh'));
+      els.newTask.setAttribute('title', t('newTaskTip'));
+    }
+    if (els.clearDone) {
+      els.clearDone.textContent = t('clearDone');
+      els.clearDone.setAttribute('title', t('clearDoneTip'));
+    }
+    if (els.monitorsPanel) {
+      els.monitorsPanel.setAttribute('aria-label', t('monAria'));
+    }
+    syncSettingsUpdateBadge();
+  }
+
   function uid() {
     return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
@@ -205,7 +1094,11 @@
 
   function dateLabel() {
     var d = new Date();
-    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · ' + WEEK[d.getDay()];
+    var w = weekNames()[d.getDay()];
+    if (isEn()) {
+      return MONTHS_EN[d.getMonth()] + ' ' + d.getDate() + ' · ' + w;
+    }
+    return (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日 · ' + w;
   }
 
   function dueLabel(due) {
@@ -215,10 +1108,11 @@
     var date = new Date(due + 'T00:00:00');
     if (isNaN(date.getTime())) return '';
     var diff = Math.round((date.getTime() - today.getTime()) / 86400000);
-    if (diff === 0) return '今天';
-    if (diff === 1) return '明天';
-    if (diff === -1) return '昨天';
-    if (diff > 1 && diff < 7) return WEEK[date.getDay()];
+    if (diff === 0) return t('today');
+    if (diff === 1) return t('tomorrow');
+    if (diff === -1) return t('yesterday');
+    if (diff > 1 && diff < 7) return weekNames()[date.getDay()];
+    if (isEn()) return MONTHS_EN[date.getMonth()] + ' ' + date.getDate();
     return (date.getMonth() + 1) + '月' + date.getDate() + '日';
   }
 
@@ -241,6 +1135,10 @@
 
   function fullTimeLabel(ts) {
     var date = new Date(ts);
+    if (isEn()) {
+      return MONTHS_EN[date.getMonth()] + ' ' + date.getDate() + ', ' +
+        pad2(date.getHours()) + ':' + pad2(date.getMinutes());
+    }
     return (date.getMonth() + 1) + '月' + date.getDate() + '日 ' +
       pad2(date.getHours()) + ':' + pad2(date.getMinutes());
   }
@@ -259,10 +1157,12 @@
     return null;
   }
 
-  function defaultState() {
+  function defaultState(lang) {
+    var resolved = (lang === 'zh' || lang === 'en') ? lang : detectSystemLang();
     return {
       v: 1,
-      tags: DEFAULT_TAGS.map(function (tag) { return { id: tag.id, name: tag.name, color: tag.color }; }),
+      lang: resolved,
+      tags: defaultTagsForLang(resolved),
       tasks: [],
       filter: 'all',
       locked: true,
@@ -274,14 +1174,15 @@
       monitorsCollapsed: false,
       onboardingDone: false,
       autoCheckUpdate: true,
-      goalMonitor: defaultGoalMonitor(),
-      trackerMonitor: defaultTrackerMonitor(),
+      goalMonitor: defaultGoalMonitor(resolved),
+      trackerMonitor: defaultTrackerMonitor(resolved),
       autoArchive: defaultAutoArchive()
     };
   }
 
   function normalize(input) {
-    var out = defaultState();
+    var resolvedLang = resolveInitialLang(input);
+    var out = defaultState(resolvedLang);
     if (!input || typeof input !== 'object') return out;
 
     var tags = [];
@@ -366,11 +1267,11 @@
     out.onboardingDone = input.onboardingDone === true;
     out.autoCheckUpdate = input.autoCheckUpdate !== false;
     out.goalMonitor = input.goalMonitor && typeof input.goalMonitor === 'object'
-      ? normalizeGoalMonitor(input.goalMonitor)
-      : migrateTwitterMonitor(input.twitterMonitor);
+      ? normalizeGoalMonitor(input.goalMonitor, resolvedLang)
+      : migrateTwitterMonitor(input.twitterMonitor, resolvedLang);
     out.trackerMonitor = input.trackerMonitor && typeof input.trackerMonitor === 'object'
-      ? normalizeTrackerMonitor(input.trackerMonitor)
-      : migrateProjectMonitor(input.projectMonitor);
+      ? normalizeTrackerMonitor(input.trackerMonitor, resolvedLang)
+      : migrateProjectMonitor(input.projectMonitor, resolvedLang);
     out.autoArchive = normalizeAutoArchive(input.autoArchive);
     return out;
   }
@@ -481,7 +1382,9 @@
 
   function loadFromLocal() {
     if (DEMO) {
-      state = normalize(demoData());
+      var qLang = params.get('lang');
+      var demoLang = (qLang === 'en' || qLang === 'zh') ? qLang : detectSystemLang();
+      state = normalize(demoData(demoLang));
       state.locked = params.get('locked') === '1';
       syncGoalRollover();
       lastObservedDate = todayIso();
@@ -533,7 +1436,7 @@
         notifyAutoArchiveToast(aaRes);
       }
       var needSchemaInit = (parsed === null) ||
-        (parsed && typeof parsed === 'object' && (!parsed.goalMonitor || !parsed.trackerMonitor || !parsed.autoArchive));
+        (parsed && typeof parsed === 'object' && (!parsed.lang || !parsed.goalMonitor || !parsed.trackerMonitor || !parsed.autoArchive));
       if (rolledFromHost || aaRes.changed || needSchemaInit) {
         save();
       }
@@ -560,19 +1463,19 @@
     } else if (message.indexOf('image-pasted-new|') === 0) {
       handlePastedNew(message);
     } else if (message.indexOf('image-error|') === 0) {
-      showToast(message.slice(12) || '添加图片失败');
+      showToast(message.slice(12) || t('toastImgAddFail'));
     } else if (message.indexOf('images-pruned|') === 0) {
       var pruned = parseInt(message.slice(14), 10);
-      showToast(pruned > 0 ? ('已清理 ' + pruned + ' 张未使用图片') : '没有需要清理的图片');
+      showToast(pruned > 0 ? t('toastImgPruned', { n: pruned }) : t('toastImgPruneNone'));
     } else if (message.indexOf('datadir-pending|') === 0) {
       dataDirPending = message.slice(16);
       if (settingsOpen) renderSettings();
-      showToast('新数据位置已记录 · 重启后生效');
+      showToast(t('setDataPendingToast'));
     } else if (message.indexOf('datadir:') === 0) {
       dataDir = message.slice(8);
       if (settingsOpen) renderSettings();
     } else if (message.indexOf('datadir-error|') === 0) {
-      showToast(message.slice(14) || '无法设置数据位置');
+      showToast(message.slice(14) || t('setDataDirErr'));
     } else if (message === 'export-request') {
       post('export:' + JSON.stringify(state));
     }
@@ -590,7 +1493,7 @@
     var task = taskById(taskId);
     if (!task) {
       post('delete-image:' + info.file);
-      showToast('待办已不存在');
+      showToast(t('toastTaskMissing'));
       return;
     }
     if (!Array.isArray(task.images)) task.images = [];
@@ -609,7 +1512,7 @@
       var editInput = $('editTitle');
       if (editInput) editInput.focus();
     }
-    showToast('已添加图片');
+    showToast(t('toastImgAdded'));
   }
 
   function clipboardHasImage(event) {
@@ -637,15 +1540,15 @@
     if (!clipboardHasImage(event)) return;
     event.preventDefault();
     if (!HOST) {
-      showToast('粘贴图片需要在桌面版中使用');
+      showToast(t('toastPasteNeedDesktop'));
       return;
     }
     if (targetId === '__new__' && pendingNewImages.length >= 10) {
-      showToast('一次最多先放 10 张图片');
+      showToast(t('toastImgPastedMax'));
       return;
     }
     post('paste-image:' + targetId);
-    showToast('正在读取剪贴板图片…');
+    showToast(t('toastImgReading'));
   }
 
   function renderAddImages() {
@@ -655,12 +1558,12 @@
       els.addImages.classList.remove('show');
       return;
     }
-    var html = '<div class="add-img-note">已粘贴 ' + pendingNewImages.length +
-      ' 张图片 · 回车保存到新待办</div><div class="add-img-list">';
+    var html = '<div class="add-img-note">' + esc(t('imgPendingNote', { n: pendingNewImages.length })) +
+      '</div><div class="add-img-list">';
     pendingNewImages.forEach(function (img, index) {
-      html += '<div class="thumb pending-thumb" data-pending-view="' + esc(img.file) + '" data-pending-index="' + index + '" draggable="true" title="查看图片（可拖动排序）">' +
-        '<img src="' + imageUrl(img.file) + '" alt="待添加图片" loading="lazy" draggable="false">' +
-        '<button class="thumb-del" data-pending-del="' + esc(img.file) + '" title="移除图片">' + ICONS.close + '</button>' +
+      html += '<div class="thumb pending-thumb" data-pending-view="' + esc(img.file) + '" data-pending-index="' + index + '" draggable="true" title="' + esc(t('imgView') + t('imgViewSortable')) + '">' +
+        '<img src="' + imageUrl(img.file) + '" alt="' + esc(t('imgPendingAlt')) + '" loading="lazy" draggable="false">' +
+        '<button class="thumb-del" data-pending-del="' + esc(img.file) + '" title="' + esc(t('imgPendingDel')) + '">' + ICONS.close + '</button>' +
         '</div>';
     });
     els.addImages.innerHTML = html + '</div>';
@@ -701,24 +1604,50 @@
       pendingNewImages.push({
         id: info.id || ('img' + Date.now()),
         file: info.file,
-        name: info.name || '粘贴的图片.png',
+        name: info.name || t('toastImgPastedName'),
         w: info.w || 0,
         h: info.h || 0
       });
     }
     renderAddImages();
-    showToast('图片已粘贴，回车保存到新待办');
+    showToast(t('toastImgPastedNew'));
   }
 
   /* ---------------- demo data ---------------- */
 
-  function demoData() {
+  function demoData(lang) {
+    var targetLang = (lang === 'en' || lang === 'zh') ? lang : curLang();
+    if (targetLang === 'en') {
+      return {
+        lang: 'en',
+        tags: defaultTagsForLang('en'),
+        tasks: [
+          {
+            id: 'demo1', title: 'Finish Q3 roadmap outline', done: false, tags: ['work'], due: isoOffset(0),
+            subs: [
+              { id: 'demo1s1', title: 'Compile Q2 metrics', done: true },
+              { id: 'demo1s2', title: 'Draft next-quarter goals', done: false }
+            ]
+          },
+          { id: 'demo2', title: 'Book dentist appointment', done: false, tags: ['life'], due: isoOffset(2), subs: [] },
+          {
+            id: 'demo3', title: 'Read Deep Work Chapter 3', done: false, tags: ['study'], due: '',
+            subs: [{ id: 'demo3s1', title: 'Write chapter summary notes', done: false }]
+          },
+          { id: 'demo4', title: 'Pick birthday gift for Mom', done: false, tags: ['life'], due: isoOffset(3), subs: [] },
+          { id: 'demo5', title: 'Refresh portfolio homepage', done: false, tags: ['study'], due: isoOffset(6), subs: [] },
+          { id: 'demo6', title: 'Reply to client emails', done: true, tags: ['work'], due: '', subs: [] },
+          { id: 'demo7', title: 'Send weekly standup notes', done: true, tags: ['work'], due: '', subs: [] }
+        ],
+        filter: 'all',
+        locked: false,
+        showDone: true,
+        addTag: 'work'
+      };
+    }
     return {
-      tags: [
-        { id: 'work', name: '工作', color: 'blue' },
-        { id: 'life', name: '生活', color: 'teal' },
-        { id: 'study', name: '学习', color: 'violet' }
-      ],
+      lang: 'zh',
+      tags: defaultTagsForLang('zh'),
       tasks: [
         {
           id: 'demo1', title: '完成 Q3 汇报大纲', done: false, tags: ['work'], due: isoOffset(0),
@@ -797,7 +1726,7 @@
       } else if (event.key === 'Escape' && pendingNewImages.length) {
         event.preventDefault();
         clearPendingNewImages();
-        showToast('已取消待添加的图片');
+        showToast(t('toastImgPastedCancel'));
       }
     });
 
@@ -1007,7 +1936,7 @@
     switch (action) {
       case 'image':
         if (!HOST) {
-          showToast('图片功能需要在桌面版中使用');
+          showToast(t('toastImgNeedDesktop'));
         } else {
           post('pick-image:' + taskId);
         }
@@ -1144,8 +2073,9 @@
   function renderAll() {
     document.body.classList.toggle('locked', !!state.locked);
     els.app.classList.toggle('locked', !!state.locked);
+    applyStaticI18n();
     if (els.closeBtn) {
-      els.closeBtn.title = state.closeAction === 'exit' ? '退出 BlueTodo' : '最小化到托盘';
+      els.closeBtn.title = state.closeAction === 'exit' ? t('closeExit') : t('closeTray');
     }
     applyFontLevel();
     renderHeader();
@@ -1247,31 +2177,39 @@
 
   function renderSettings() {
     if (!settingsOpen || !els.settingsBody) return;
+    var activeLang = curLang();
+    var langOptions = [
+      { id: 'zh', label: t('setLangZh') },
+      { id: 'en', label: t('setLangEn') }
+    ];
+    var langSegHtml = langOptions.map(function (item) {
+      return '<button data-lang="' + item.id + '"' + (activeLang === item.id ? ' class="on"' : '') + '>' + esc(item.label) + '</button>';
+    }).join('');
     var fontOptions = [
-      { id: 'small', label: '小' },
-      { id: 'normal', label: '标准' },
-      { id: 'large', label: '大' },
-      { id: 'xlarge', label: '视障人士' }
+      { id: 'small', label: t('fontSmall') },
+      { id: 'normal', label: t('fontNormal') },
+      { id: 'large', label: t('fontLarge') },
+      { id: 'xlarge', label: t('fontXlarge') }
     ];
     var segHtml = fontOptions.map(function (item) {
-      return '<button data-font="' + item.id + '"' + (state.fontSize === item.id ? ' class="on"' : '') + '>' + item.label + '</button>';
+      return '<button data-font="' + item.id + '"' + (state.fontSize === item.id ? ' class="on"' : '') + '>' + esc(item.label) + '</button>';
     }).join('');
     var closeOptions = [
-      { id: 'tray', label: '最小化到托盘' },
-      { id: 'exit', label: '直接退出' }
+      { id: 'tray', label: t('closeOptTray') },
+      { id: 'exit', label: t('closeOptExit') }
     ];
     var closeSegHtml = closeOptions.map(function (item) {
-      return '<button data-close="' + item.id + '"' + (state.closeAction === item.id ? ' class="on"' : '') + '>' + item.label + '</button>';
+      return '<button data-close="' + item.id + '"' + (state.closeAction === item.id ? ' class="on"' : '') + '>' + esc(item.label) + '</button>';
     }).join('');
-    var currentPath = dataDir ? esc(dataDir) : '正在读取…';
+    var currentPath = dataDir ? esc(dataDir) : esc(t('setDataReading'));
     var pendingHtml = dataDirPending
-      ? '<div class="set-note pending">新位置已记录：<span class="set-path">' + esc(dataDirPending) + '</span><br>重启后生效（若 × 是最小化到托盘，请从托盘菜单退出后重新打开）。请先把旧数据文件夹里的 <b>todos.json</b> 和 <b>images</b> 文件夹复制到新位置。</div>'
-      : '<div class="set-note">图片保存在数据文件夹的 <b>images</b> 子文件夹；换位置后请手动迁移 todos.json 和 images。</div>';
+      ? '<div class="set-note pending">' + t('setDataPending', { path: esc(dataDirPending) }) + '</div>'
+      : '<div class="set-note">' + t('setDataNote') + '</div>';
 
     var aa = state.autoArchive || defaultAutoArchive();
     var dayOpts = '';
     for (var dNum = 1; dNum <= 31; dNum++) {
-      dayOpts += '<option value="' + dNum + '"' + (aa.day === dNum ? ' selected' : '') + '>' + dNum + ' 日</option>';
+      dayOpts += '<option value="' + dNum + '"' + (aa.day === dNum ? ' selected' : '') + '>' + esc(dNum + t('setAaDaySuffix')) + '</option>';
     }
     var nextArchiveText = nextAutoArchiveLabel(aa, new Date());
 
@@ -1280,57 +2218,68 @@
     els.settingsBody.innerHTML =
       '<div class="set-card onboarding-card">' +
       '<div class="set-row">' +
-      '<div class="set-label"><b>新手使用教程</b><span>30 秒看懂核心功能</span></div>' +
-      '<button class="set-btn" id="replayOnboardingBtn">重新查看</button>' +
+      '<div class="set-label"><b>' + esc(t('setOnbTitle')) + '</b><span>' + esc(t('setOnbDesc')) + '</span></div>' +
+      '<button class="set-btn" id="replayOnboardingBtn">' + esc(t('setOnbBtn')) + '</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="set-card language-card">' +
+      '<div class="set-row">' +
+      '<div class="set-label"><b>' + esc(t('setLangTitle')) + '</b><span>' + esc(t('setLangDesc')) + '</span></div>' +
+      '<div class="seg" id="langSeg">' + langSegHtml + '</div>' +
       '</div>' +
       '</div>' +
       updateCardHtml +
       '<div class="set-card font-card">' +
       '<div class="set-row">' +
-      '<div class="set-label"><b>字体大小</b><span>调整待办、回顾和设置里的文字大小；「视障人士」约放大到 2 倍</span></div>' +
+      '<div class="set-label"><b>' + esc(t('setFontTitle')) + '</b><span>' + esc(t('setFontDesc')) + '</span></div>' +
       '<div class="seg" id="fontSeg">' + segHtml + '</div>' +
       '</div>' +
       '</div>' +
       '<div class="set-card close-card">' +
       '<div class="set-row">' +
-      '<div class="set-label"><b>点击 × 时</b><span>选择关闭按钮的行为；最小化到托盘后可从托盘图标重新打开</span></div>' +
+      '<div class="set-label"><b>' + esc(t('setCloseTitle')) + '</b><span>' + esc(t('setCloseDesc')) + '</span></div>' +
       '<div class="seg" id="closeSeg">' + closeSegHtml + '</div>' +
       '</div>' +
       '</div>' +
       '<div class="set-card week-card">' +
       '<div class="set-row">' +
-      '<div class="set-label"><b>周总结</b><span>在「回顾」里增加一个按周查看待办的页面</span></div>' +
-      '<button class="switch' + (state.weekReview ? ' on' : '') + '" id="weekSwitch" role="switch" aria-checked="' + (state.weekReview ? 'true' : 'false') + '" title="' + (state.weekReview ? '关闭周总结' : '开启周总结') + '"></button>' +
+      '<div class="set-label"><b>' + esc(t('setWeekTitle')) + '</b><span>' + esc(t('setWeekDesc')) + '</span></div>' +
+      '<button class="switch' + (state.weekReview ? ' on' : '') + '" id="weekSwitch" role="switch" aria-checked="' + (state.weekReview ? 'true' : 'false') + '" title="' + esc(state.weekReview ? t('setWeekTipOn') : t('setWeekTipOff')) + '"></button>' +
       '</div>' +
-      '<div class="set-note">默认关闭。打开后，「回顾」顶部才会出现「周总结」；不需要时关掉即可，不影响月历和月总结。</div>' +
+      '<div class="set-note">' + esc(t('setWeekNote')) + '</div>' +
       '</div>' +
       '<div class="set-card auto-archive-card">' +
       '<div class="set-row">' +
-      '<div class="set-label"><b>自动归档</b><span>每月按设定时间自动将已完成待办移入「回顾」（锁定态照常执行）</span></div>' +
-      '<button class="switch' + (aa.enabled ? ' on' : '') + '" id="autoArchiveSwitch" role="switch" aria-checked="' + (aa.enabled ? 'true' : 'false') + '" title="' + (aa.enabled ? '关闭自动归档' : '开启自动归档') + '"></button>' +
+      '<div class="set-label"><b>' + esc(t('setAaTitle')) + '</b><span>' + esc(t('setAaDesc')) + '</span></div>' +
+      '<button class="switch' + (aa.enabled ? ' on' : '') + '" id="autoArchiveSwitch" role="switch" aria-checked="' + (aa.enabled ? 'true' : 'false') + '" title="' + esc(aa.enabled ? t('setAaTipOn') : t('setAaTipOff')) + '"></button>' +
       '</div>' +
       '<div class="aa-controls">' +
-      '<label class="aa-field"><span>每月</span><select class="aa-select" id="autoArchiveDay"' + (!aa.enabled ? ' disabled' : '') + '>' + dayOpts + '</select></label>' +
-      '<label class="aa-field"><span>时间</span><input class="aa-time" id="autoArchiveTime" type="time" value="' + esc(aa.time) + '"' + (!aa.enabled ? ' disabled' : '') + '></label>' +
+      '<label class="aa-field"><span>' + esc(t('setAaMonthly')) + '</span><select class="aa-select" id="autoArchiveDay"' + (!aa.enabled ? ' disabled' : '') + '>' + dayOpts + '</select></label>' +
+      '<label class="aa-field"><span>' + esc(t('setAaTime')) + '</span><input class="aa-time" id="autoArchiveTime" type="time" value="' + esc(aa.time) + '"' + (!aa.enabled ? ' disabled' : '') + '></label>' +
       '</div>' +
-      '<div class="set-note aa-next">下次自动归档：<b>' + esc(nextArchiveText) + '</b><br>若当月天数少于所选日期，将按当月最后一天触发。</div>' +
+      '<div class="set-note aa-next">' + esc(t('setAaNext')) + '<b>' + esc(nextArchiveText) + '</b><br>' + esc(t('setAaClampNote')) + '</div>' +
       '<div class="set-actions">' +
-      '<button class="set-btn" id="archiveNowBtn">立即归档已完成</button>' +
+      '<button class="set-btn" id="archiveNowBtn">' + esc(t('setAaNowBtn')) + '</button>' +
       '</div>' +
       '</div>' +
       '<div class="set-card data-card">' +
-      '<div class="set-row"><div class="set-label"><b>数据存储位置</b><span class="set-path">' + currentPath + '</span></div></div>' +
+      '<div class="set-row"><div class="set-label"><b>' + esc(t('setDataTitle')) + '</b><span class="set-path">' + currentPath + '</span></div></div>' +
       '<div class="set-actions">' +
-      '<button class="set-btn" id="openDataDir">打开数据文件夹</button>' +
-      '<button class="set-btn" id="chooseDataDir">选择新位置</button>' +
-      '<button class="set-btn" id="cleanupImages">清理未使用图片</button>' +
+      '<button class="set-btn" id="openDataDir">' + esc(t('setDataOpen')) + '</button>' +
+      '<button class="set-btn" id="chooseDataDir">' + esc(t('setDataChoose')) + '</button>' +
+      '<button class="set-btn" id="cleanupImages">' + esc(t('setDataClean')) + '</button>' +
       '</div>' +
       pendingHtml +
       '</div>' +
-      '<div class="set-version">BlueTodo ' + APP_VERSION + ' · 本地存储 · 无账号</div>';
+      '<div class="set-version">' + esc(t('setVersionNote', { ver: APP_VERSION })) + '</div>';
   }
 
   function onSettingsClick(event) {
+    var langBtn = event.target.closest('[data-lang]');
+    if (langBtn) {
+      switchLanguage(langBtn.getAttribute('data-lang'));
+      return;
+    }
     var fontBtn = event.target.closest('[data-font]');
     if (fontBtn) {
       state.fontSize = fontBtn.getAttribute('data-font');
@@ -1343,7 +2292,7 @@
     var closeBtn = event.target.closest('[data-close]');
     if (closeBtn) {
       state.closeAction = closeBtn.getAttribute('data-close') === 'exit' ? 'exit' : 'tray';
-      if (els.closeBtn) els.closeBtn.title = state.closeAction === 'exit' ? '退出 BlueTodo' : '最小化到托盘';
+      if (els.closeBtn) els.closeBtn.title = state.closeAction === 'exit' ? t('closeExit') : t('closeTray');
       save();
       renderSettings();
       return;
@@ -1371,7 +2320,7 @@
     }
     if (event.target.closest('#copyUpdateUrlBtn')) {
       var targetUrl = (updateResult && updateResult.zipUrl) ? updateResult.zipUrl : GITHUB_RELEASES_URL;
-      copyPlainText(targetUrl, '已复制下载链接，可粘贴到系统浏览器下载');
+      copyPlainText(targetUrl, t('setUpdCopiedBrowser'));
       return;
     }
     if (event.target.closest('#weekSwitch')) {
@@ -1410,7 +2359,7 @@
         (task.images || []).forEach(function (img) { used.push(img.file); });
       });
       post('prune-images:' + used.join(','));
-      showToast('正在清理未使用图片…');
+      showToast(t('setDataCleaningToast'));
     }
   }
 
@@ -1433,7 +2382,7 @@
     if (target.id === 'autoArchiveTime') {
       var nextTime = String(target.value || '').trim();
       if (!isValidTimeHm(nextTime)) {
-        showToast('请选择有效时间 (HH:mm)');
+        showToast(t('setAaBadTime'));
         renderSettings();
         return;
       }
@@ -1446,28 +2395,28 @@
 
   function renderLock() {
     els.lockBtn.className = 'lockbtn ' + (state.locked ? 'solid' : 'ghost');
-    els.lockBtn.innerHTML = ICONS.lock + '<span>' + (state.locked ? '解锁编辑' : '锁定') + '</span>';
+    els.lockBtn.innerHTML = ICONS.lock + '<span>' + esc(state.locked ? t('lockUnlock') : t('lockLock')) + '</span>';
     els.lockBtn.title = state.locked
-      ? ('解锁编辑' + (hotkeyLabel ? ' (' + hotkeyLabel + ')' : ''))
-      : ('锁定，防止误触' + (hotkeyLabel ? ' (' + hotkeyLabel + ')' : ''));
+      ? (t('lockTitleUnlock') + (hotkeyLabel ? ' (' + hotkeyLabel + ')' : ''))
+      : (t('lockTitleLock') + (hotkeyLabel ? ' (' + hotkeyLabel + ')' : ''));
   }
 
   function renderHotkey() {
     if (!els.lockNoteText) return;
     if (state.fontSize === 'xlarge') {
-      els.lockNoteText.innerHTML = '已锁定 · 点右上角 <b>解锁编辑</b>';
+      els.lockNoteText.innerHTML = t('lockNoteXlarge');
       return;
     }
     if (hotkeyLabel) {
-      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 计数</b>可用 · <b>' + esc(hotkeyLabel) + '</b> 解锁';
+      els.lockNoteText.innerHTML = t('lockNoteHotkey', { hotkey: esc(hotkeyLabel) });
     } else {
-      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 计数</b>可用 · 点右上角解锁';
+      els.lockNoteText.innerHTML = t('lockNoteNoHotkey');
     }
   }
 
   function renderPin() {
     els.pinBtn.classList.toggle('active', topmost);
-    els.pinBtn.title = topmost ? '已置顶，点击取消置顶' : '未置顶，点击置顶';
+    els.pinBtn.title = topmost ? t('pinOn') : t('pinOff');
   }
 
   function renderFilters() {
@@ -1478,7 +2427,7 @@
         if (counts[id] != null) counts[id]++;
       });
     });
-    var html = filterChip('全部', mainTasks().length, 'all');
+    var html = filterChip(t('allFilter'), mainTasks().length, 'all');
     state.tags.forEach(function (tag) {
       html += filterChip(tag.name, counts[tag.id] || 0, tag.id);
     });
@@ -1493,11 +2442,11 @@
   function renderAddTag() {
     var tag = state.addTag ? tagById(state.addTag) : null;
     if (!tag) {
-      els.addTagBtn.innerHTML = '<span class="sw" style="background:#B7C6DA"></span>标签';
+      els.addTagBtn.innerHTML = '<span class="sw" style="background:#B7C6DA"></span>' + esc(t('tagButton'));
     } else {
       els.addTagBtn.innerHTML = '<span class="sw ' + tag.color + '"></span>' + esc(tag.name);
     }
-    els.addTagBtn.title = tag ? '新待办标签：' + tag.name : '选择新待办的标签';
+    els.addTagBtn.title = tag ? t('newTaskTagTitle', { name: tag.name }) : t('newTaskTagTitleNone');
   }
 
   function renderFooter() {
@@ -1528,8 +2477,8 @@
     } else {
       active.forEach(function (task) { html += taskHtml(task); });
       if (done.length) {
-        html += '<div class="group-label' + (state.showDone ? '' : ' collapsed') + '" data-act="toggle-done-group" title="显示 / 隐藏已完成">' +
-          '<span>已完成</span><span class="cnt">' + done.length + '</span><span class="ln"></span>' + ICONS.chevMini + '</div>';
+        html += '<div class="group-label' + (state.showDone ? '' : ' collapsed') + '" data-act="toggle-done-group" title="' + esc(t('doneGroupTip')) + '">' +
+          '<span>' + esc(t('doneGroup')) + '</span><span class="cnt">' + done.length + '</span><span class="ln"></span>' + ICONS.chevMini + '</div>';
         if (state.showDone) {
           done.forEach(function (task) { html += taskHtml(task); });
         }
@@ -1551,9 +2500,9 @@
     task.images.forEach(function (img, index) {
       html += '<div class="thumb" data-img-view="' + esc(img.file) + '" data-img-index="' + index + '"' +
         (!state.locked ? ' draggable="true"' : '') +
-        ' title="查看图片' + (img.name ? '：' + esc(img.name) : '') + (!state.locked ? '（可拖动排序）' : '') + '">' +
-        '<img src="' + imageUrl(img.file) + '" alt="' + esc(img.name || '待办图片') + '" loading="lazy" draggable="false">' +
-        (!state.locked ? '<button class="thumb-del" data-img-del="' + esc(img.file) + '" title="删除图片">' + ICONS.close + '</button>' : '') +
+        ' title="' + esc(t('imgView')) + (img.name ? ' · ' + esc(img.name) : '') + (!state.locked ? esc(t('imgViewSortable')) : '') + '">' +
+        '<img src="' + imageUrl(img.file) + '" alt="' + esc(img.name || t('imgAlt')) + '" loading="lazy" draggable="false">' +
+        (!state.locked ? '<button class="thumb-del" data-img-del="' + esc(img.file) + '" title="' + esc(t('imgDel')) + '">' + ICONS.close + '</button>' : '') +
         '</div>';
     });
     return html + '</div>';
@@ -1583,7 +2532,7 @@
     save();
     renderAll();
     post('delete-image:' + file);
-    showToast('已删除图片');
+    showToast(t('toastImgDeleted'));
   }
 
   function openDeleteConfirm(taskId, file) {
@@ -1691,7 +2640,7 @@
       moveArrayItem(pendingNewImages, source.index, info.index);
       renderAddImages();
     }
-    showToast('图片顺序已调整');
+    showToast(t('toastImgSorted'));
   }
 
   function onImageDragEnd() {
@@ -1715,7 +2664,7 @@
     var open = !!expanded[task.id];
     var line2 = '';
     if (subs.length) {
-      line2 += '<span class="sub">' + ICONS.sublist + '<b>' + doneSubs + '/' + subs.length + '</b> 步骤</span>';
+      line2 += '<span class="sub">' + ICONS.sublist + '<b>' + doneSubs + '/' + subs.length + '</b> ' + esc(t('subCount')) + '</span>';
     }
     if (task.due && !task.done) {
       if (line2) line2 += '<span class="sep"></span>';
@@ -1726,15 +2675,15 @@
     var actions = '';
     if (!state.locked) {
       actions = '<div class="actions">' +
-        '<button class="iconbtn" data-act="image" title="添加图片">' + ICONS.image + '</button>' +
-        '<button class="iconbtn" data-act="addsub" title="添加步骤">' + ICONS.subadd + '</button>' +
-        '<button class="iconbtn" data-act="edit" title="编辑待办">' + ICONS.pencil + '</button>' +
-        '<button class="iconbtn" data-act="archive" title="归档到回顾">' + ICONS.archive + '</button>' +
-        '<button class="iconbtn" data-act="delete" title="删除待办">' + ICONS.trash + '</button>' +
+        '<button class="iconbtn" data-act="image" title="' + esc(t('actImg')) + '">' + ICONS.image + '</button>' +
+        '<button class="iconbtn" data-act="addsub" title="' + esc(t('actSub')) + '">' + ICONS.subadd + '</button>' +
+        '<button class="iconbtn" data-act="edit" title="' + esc(t('actEdit')) + '">' + ICONS.pencil + '</button>' +
+        '<button class="iconbtn" data-act="archive" title="' + esc(t('actArchive')) + '">' + ICONS.archive + '</button>' +
+        '<button class="iconbtn" data-act="delete" title="' + esc(t('actDel')) + '">' + ICONS.trash + '</button>' +
         '</div>';
     }
     var chev = subs.length ?
-      '<button class="chev' + (open ? ' open' : '') + '" data-act="expand" title="展开 / 收起步骤">' + ICONS.chev + '</button>' : '';
+      '<button class="chev' + (open ? ' open' : '') + '" data-act="expand" title="' + esc(t('actExpandSubs')) + '">' + ICONS.chev + '</button>' : '';
 
     var classes = 'task' + (task.done ? ' done' : '') + (subs.length ? ' expandable' : '') +
       (editor && editor.taskId === task.id ? ' editing' : '');
@@ -1742,7 +2691,7 @@
     var showSubs = expanded[task.id] && (subs.length > 0 || addingSubFor === task.id);
 
     return '<div class="' + classes + '" data-id="' + task.id + '">' +
-      '<button class="check' + (task.done ? ' done' : '') + '" data-act="toggle" title="' + (task.done ? '标记为未完成' : '标记为完成') + '">' +
+      '<button class="check' + (task.done ? ' done' : '') + '" data-act="toggle" title="' + esc(task.done ? t('markTodo') : t('markDone')) + '">' +
       (task.done ? ICONS.check : '') + '</button>' +
       '<div class="body">' +
       '<div class="line1"><span class="t" data-act="' + (subs.length ? 'expand' : 'none') + '">' + esc(task.title) + '</span>' + tagsHtml + '</div>' +
@@ -1759,24 +2708,24 @@
     task.subs.forEach(function (sub) {
       var isEditing = editingSub && editingSub.taskId === task.id && editingSub.subId === sub.id;
       html += '<div class="subtask' + (sub.done ? ' done' : '') + '" data-sub="' + sub.id + '">' +
-        '<button class="check' + (sub.done ? ' done' : '') + '" data-act="subtoggle" title="' + (sub.done ? '标记为未完成' : '标记为完成') + '">' +
+        '<button class="check' + (sub.done ? ' done' : '') + '" data-act="subtoggle" title="' + esc(sub.done ? t('markTodo') : t('markDone')) + '">' +
         (sub.done ? ICONS.subcheck : '') + '</button>' +
         (isEditing
           ? '<input class="sub-edit" id="subEdit" maxlength="200" value="' + esc(sub.title) + '">'
           : '<span class="st" data-act="subedit">' + esc(sub.title) + '</span>') +
-        '<button class="subdel" data-act="subdelete" title="删除步骤">' + ICONS.close + '</button>' +
+        '<button class="subdel" data-act="subdelete" title="' + esc(t('subDel')) + '">' + ICONS.close + '</button>' +
         '</div>';
     });
     if (!state.locked) {
       if (addingSubFor === task.id) {
         html += '<div class="subadd editing">' +
-          '<input id="newSub" maxlength="200" placeholder="步骤名称，回车添加">' +
-          '<button class="subcollapse" data-act="collapsesubs" title="收起步骤">收起</button>' +
+          '<input id="newSub" maxlength="200" placeholder="' + esc(t('subNewPh')) + '">' +
+          '<button class="subcollapse" data-act="collapsesubs" title="' + esc(t('subCollapseTip')) + '">' + esc(t('subCollapse')) + '</button>' +
           '</div>';
       } else {
         html += '<div class="subs-foot">' +
-          '<button class="subadd" data-act="addsub"><span>添加步骤</span></button>' +
-          '<button class="subcollapse" data-act="collapsesubs" title="收起步骤">收起</button>' +
+          '<button class="subadd" data-act="addsub"><span>' + esc(t('subAdd')) + '</span></button>' +
+          '<button class="subcollapse" data-act="collapsesubs" title="' + esc(t('subCollapseTip')) + '">' + esc(t('subCollapse')) + '</button>' +
           '</div>';
       }
     }
@@ -1792,13 +2741,13 @@
         '<span class="d"></span>' + esc(tag.name) + '</button>';
     }).join('');
     return '<div class="task-editor" data-editor="' + task.id + '">' +
-      '<div class="task-editor-head">编辑待办内容与截止日期</div>' +
-      '<input type="text" id="editTitle" maxlength="200" placeholder="待办内容" value="' + esc(editor.title) + '">' +
-      '<div class="row"><input type="date" id="editDue" value="' + esc(editor.due || '') + '"><span class="hint">截止日期（可选）</span></div>' +
+      '<div class="task-editor-head">' + esc(t('editHead')) + '</div>' +
+      '<input type="text" id="editTitle" maxlength="200" placeholder="' + esc(t('editTitlePh')) + '" value="' + esc(editor.title) + '">' +
+      '<div class="row"><input type="date" id="editDue" value="' + esc(editor.due || '') + '"><span class="hint">' + esc(t('editDueHint')) + '</span></div>' +
       (state.tags.length ? '<div class="tag-select">' + tagOptions + '</div>' : '') +
       '<div class="editor-actions">' +
-      '<button class="btn ghost" data-act="editor-cancel">取消</button>' +
-      '<button class="btn primary" data-act="editor-save">保存</button>' +
+      '<button class="btn ghost" data-act="editor-cancel">' + esc(t('cancel')) + '</button>' +
+      '<button class="btn primary" data-act="editor-save">' + esc(t('save')) + '</button>' +
       '</div></div>';
   }
 
@@ -1814,23 +2763,25 @@
 
     if (kind === 'filter') {
       return '<div class="empty">' + art +
-        '<h2>这个标签下还没有待办</h2>' +
-        '<p>换个标签看看，或者在编辑待办时给它加上这个标签。</p>' +
-        '<button data-act="show-all">查看全部待办</button></div>';
+        '<h2>' + esc(t('emptyFilterTitle')) + '</h2>' +
+        '<p>' + esc(t('emptyFilterDesc')) + '</p>' +
+        '<button data-act="show-all">' + esc(t('emptyFilterBtn')) + '</button></div>';
     }
 
     if (state.locked) {
-      var unlockHint = hotkeyLabel ? ('或按 ' + esc(hotkeyLabel) + ' 解锁') : '或点右上角解锁';
+      var lockedDesc = hotkeyLabel
+        ? esc(t('emptyLockedDescKey', { hotkey: hotkeyLabel }))
+        : esc(t('emptyLockedDescNoKey'));
       return '<div class="empty">' + art +
-        '<h2>还没有待办</h2>' +
-        '<p>点击右上角「解锁编辑」，' + unlockHint + '后，在上方输入框添加第一件事。</p>' +
-        '<button data-act="unlock">解锁开始使用</button></div>';
+        '<h2>' + esc(t('emptyLockedTitle')) + '</h2>' +
+        '<p>' + lockedDesc + '</p>' +
+        '<button data-act="unlock">' + esc(t('emptyLockedBtn')) + '</button></div>';
     }
 
     return '<div class="empty">' + art +
-      '<h2>还没有待办</h2>' +
-      '<p>在上方输入框写下第一件事，按回车保存。之后可以添加步骤、打标签、设截止日期。</p>' +
-      '<button data-act="focus-add">添加第一条待办</button></div>';
+      '<h2>' + esc(t('emptyUnlockedTitle')) + '</h2>' +
+      '<p>' + esc(t('emptyUnlockedDesc')) + '</p>' +
+      '<button data-act="focus-add">' + esc(t('emptyUnlockedBtn')) + '</button></div>';
   }
 
   function archivedEmptyState() {
@@ -1843,9 +2794,9 @@
       '<path d="M58 62l4 4 8-9" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
       '<defs><linearGradient id="emptyGrad" x1="34" y1="36" x2="63" y2="69" gradientUnits="userSpaceOnUse">' +
       '<stop stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs></svg>' +
-      '<h2>待办都归档了</h2>' +
-      '<p>已完成的待办移入了「回顾」，可以按天、按月查看，也可以在那里恢复。</p>' +
-      '<button data-act="history">打开回顾</button></div>';
+      '<h2>' + esc(t('archivedTitle')) + '</h2>' +
+      '<p>' + esc(t('archivedDesc')) + '</p>' +
+      '<button data-act="history">' + esc(t('archivedBtn')) + '</button></div>';
   }
 
   /* ---------------- operations ---------------- */
@@ -1855,7 +2806,7 @@
     var title = els.newTask.value.trim();
     var images = pendingNewImages.slice();
     if (!title && !images.length) return;
-    if (!title) title = '图片待办';
+    if (!title) title = t('picTodoDefault');
     var tagIds = state.addTag ? [state.addTag] : [];
     state.tasks.unshift({
       id: uid(),
@@ -1919,7 +2870,7 @@
     if (editor && editor.taskId === id) editor = null;
     save();
     renderAll();
-    showToast('已删除「' + clip(snapshot.title, 14) + '」', '撤销', function () {
+    showToast(t('toastDeleted', { name: clip(snapshot.title, 14) }), t('undo'), function () {
       state.tasks.splice(Math.min(index, state.tasks.length), 0, snapshot);
       save();
       renderAll();
@@ -1935,7 +2886,7 @@
 
   function archiveTask(id) {
     if (state.locked) {
-      showToast('请先解锁编辑后再归档');
+      showToast(t('toastUnlockArchive'));
       return;
     }
     var task = taskById(id);
@@ -1946,7 +2897,7 @@
     clearEditingForArchivedIds(map);
     save();
     renderAll();
-    showToast('已归档「' + clip(task.title, 12) + '」· 点顶部日历「回顾」可随时恢复', '撤销', function () {
+    showToast(t('toastArchivedOne', { name: clip(task.title, 12) }), t('undo'), function () {
       var cur = taskById(id);
       if (cur && cur.archived) {
         cur.archived = false;
@@ -1958,7 +2909,7 @@
 
   function archiveCompleted() {
     if (state.locked) {
-      showToast('请先解锁编辑后再归档');
+      showToast(t('toastUnlockArchive'));
       return;
     }
     var archivedIds = [];
@@ -1971,13 +2922,13 @@
       }
     });
     if (!archivedIds.length) {
-      showToast('当前没有已完成的待办');
+      showToast(t('toastNoCompleted'));
       return;
     }
     clearEditingForArchivedIds(idMap);
     save();
     renderAll();
-    showToast('已归档 ' + archivedIds.length + ' 条 · 点顶部日历「回顾」可随时恢复', '撤销', function () {
+    showToast(t('toastArchivedBatch', { n: archivedIds.length }), t('undo'), function () {
       var restored = 0;
       archivedIds.forEach(function (id) {
         var cur = taskById(id);
@@ -2181,6 +3132,10 @@
     ensureWeekStart();
     var end = new Date(histWeekStart);
     end.setDate(end.getDate() + 6);
+    if (isEn()) {
+      return MONTHS_EN[histWeekStart.getMonth()] + ' ' + histWeekStart.getDate() +
+        ' - ' + MONTHS_EN[end.getMonth()] + ' ' + end.getDate();
+    }
     return (histWeekStart.getMonth() + 1) + '.' + histWeekStart.getDate() +
       ' - ' + (end.getMonth() + 1) + '.' + end.getDate();
   }
@@ -2236,9 +3191,9 @@
   }
 
   function histTabsHtml() {
-    var html = '<button data-htab="calendar">月历</button>';
-    if (state.weekReview) html += '<button data-htab="week">周总结</button>';
-    html += '<button data-htab="summary">月度总结</button>';
+    var html = '<button data-htab="calendar">' + esc(t('tabCal')) + '</button>';
+    if (state.weekReview) html += '<button data-htab="week">' + esc(t('tabWeek')) + '</button>';
+    html += '<button data-htab="summary">' + esc(t('tabSummary')) + '</button>';
     return html;
   }
 
@@ -2257,22 +3212,23 @@
     }
 
     if (isWeek) {
+      var archW = archivedCount ? t('subWeekArch', { n: archivedCount }) : '';
       els.histMonthLabel.textContent = weekRangeLabel();
       els.histNext.classList.toggle('disabled', histWeekStart >= startOfWeek(now));
-      els.histToday.textContent = '本周';
+      els.histToday.textContent = t('thisWeek');
       els.histSub.textContent = tasks.length
-        ? (histWeekStart.getFullYear() + ' 年 · ' + tasks.length + ' 条记录' +
-          (archivedCount ? ' · 含归档 ' + archivedCount + ' 条' : ''))
-        : '按时间查看每周填写过的待办';
+        ? t('subWeekCount', { y: histWeekStart.getFullYear(), n: tasks.length, arch: archW })
+        : t('subWeekEmpty');
     } else {
-      els.histMonthLabel.textContent = histYear + ' 年 ' + (histMonth + 1) + ' 月';
+      var archM = archivedCount ? t('subWeekArch', { n: archivedCount }) : '';
+      els.histMonthLabel.textContent = isEn()
+        ? (MONTHS_EN[histMonth] + ' ' + histYear)
+        : (histYear + ' 年 ' + (histMonth + 1) + ' 月');
       els.histNext.classList.toggle('disabled', histYear === now.getFullYear() && histMonth === now.getMonth());
-      els.histToday.textContent = '本月';
+      els.histToday.textContent = t('thisMonth');
       els.histSub.textContent = tasks.length
-        ? ((histMonth + 1) + ' 月 ' + tasks.length + ' 条记录' +
-          (archivedCount ? ' · 含归档 ' + archivedCount + ' 条' : '') +
-          ' · 点击日期查看')
-        : '按时间查看每天填写过的待办';
+        ? t('subMonthCount', { m: isEn() ? MONTHS_EN[histMonth] : (histMonth + 1), n: tasks.length, arch: archM })
+        : t('subMonthEmpty');
     }
 
     els.histBody.innerHTML = isWeek
@@ -2293,9 +3249,10 @@
       if (task.done) counts[day].done++;
     });
 
+    var calDays = t('calDays');
     var html = '<div class="hist-calendar">';
     html += '<div class="cal-week">' +
-      ['一', '二', '三', '四', '五', '六', '日'].map(function (d) { return '<span>' + d + '</span>'; }).join('') +
+      calDays.map(function (d) { return '<span>' + esc(d) + '</span>'; }).join('') +
       '</div>';
     html += '<div class="cal-grid">';
     for (var i = 0; i < lead; i++) html += '<div class="cal-cell blank"></div>';
@@ -2338,16 +3295,20 @@
     });
 
     var date = new Date(histYear, histMonth, histDay);
-    var html = '<div class="day-head"><b>' + (histMonth + 1) + ' 月 ' + histDay + ' 日 · ' + WEEK[date.getDay()] + '</b>' +
-      '<span>新增 ' + created.length + ' 条' + (due.length ? ' · 截止 ' + due.length + ' 条' : '') + '</span></div>';
+    var dayTitle = isEn()
+      ? (MONTHS_EN[histMonth] + ' ' + histDay + ' · ' + weekNames()[date.getDay()])
+      : ((histMonth + 1) + ' 月 ' + histDay + ' 日 · ' + weekNames()[date.getDay()]);
+    var metaText = t('dayMetaAdded', { n: created.length }) + (due.length ? t('dayMetaDue', { n: due.length }) : '');
+    var html = '<div class="day-head"><b>' + esc(dayTitle) + '</b>' +
+      '<span>' + esc(metaText) + '</span></div>';
     if (!created.length && !due.length) {
-      html += '<div class="h-empty">这一天还没有记录<br>换个日期看看吧</div>';
+      html += '<div class="h-empty">' + t('dayEmpty') + '</div>';
     }
     if (created.length) {
-      html += '<div class="day-sec">当天新增</div>' + created.map(function (task) { return historyTaskHtml(task); }).join('');
+      html += '<div class="day-sec">' + esc(t('dayAdded')) + '</div>' + created.map(function (task) { return historyTaskHtml(task); }).join('');
     }
     if (due.length) {
-      html += '<div class="day-sec">当天截止</div>' + due.map(function (task) { return historyTaskHtml(task, true); }).join('');
+      html += '<div class="day-sec">' + esc(t('dayDue')) + '</div>' + due.map(function (task) { return historyTaskHtml(task, true); }).join('');
     }
     return html;
   }
@@ -2361,19 +3322,19 @@
     var doneSubs = 0;
     task.subs.forEach(function (sub) { if (sub.done) doneSubs++; });
     var meta = [];
-    if (task.subs.length) meta.push('步骤 ' + doneSubs + '/' + task.subs.length);
-    if (task.images && task.images.length) meta.push('图片 ' + task.images.length);
-    if (task.archived) meta.push('已归档');
-    if (!asDue && task.due) meta.push('截止 ' + dueLabel(task.due));
+    if (task.subs.length) meta.push({ text: t('metaSteps', { done: doneSubs, total: task.subs.length }) });
+    if (task.images && task.images.length) meta.push({ text: t('metaImages', { n: task.images.length }) });
+    if (task.archived) meta.push({ text: t('metaArchived'), archived: true });
+    if (!asDue && task.due) meta.push({ text: t('metaDue', { due: dueLabel(task.due) }) });
     var metaHtml = meta.map(function (item) {
-      return '<span' + (item === '已归档' ? ' class="archived"' : '') + '>' + esc(item) + '</span>';
+      return '<span' + (item.archived ? ' class="archived"' : '') + '>' + esc(item.text) + '</span>';
     }).join('');
 
     var timeHtml = '<div class="h-time">' +
-      '<span class="t-add">添加于 ' + fullTimeLabel(task.createdAt) + '</span>' +
+      '<span class="t-add">' + esc(t('addedAt', { t: fullTimeLabel(task.createdAt) })) + '</span>' +
       (task.done
-        ? '<span class="t-done">完成于 ' + (task.doneAt ? fullTimeLabel(task.doneAt) : '时间未记录') + '</span>'
-        : '<span class="t-pending">未完成</span>') +
+        ? '<span class="t-done">' + esc(t('doneAt', { t: task.doneAt ? fullTimeLabel(task.doneAt) : t('doneTimeUnknown') })) + '</span>'
+        : '<span class="t-pending">' + esc(t('pending')) + '</span>') +
       '</div>';
 
     return '<div class="h-task' + (task.done ? ' done' : '') + '" data-id="' + task.id + '">' +
@@ -2383,12 +3344,12 @@
       (metaHtml ? '<div class="h-meta">' + metaHtml + '</div>' : '') +
       timeHtml +
       '</div>' +
-      (task.archived && !state.locked ? '<button class="h-restore" data-restore="' + task.id + '">恢复</button>' : '') +
+      (task.archived && !state.locked ? '<button class="h-restore" data-restore="' + task.id + '">' + esc(t('restoreBtn')) + '</button>' : '') +
       '</div>';
   }
 
   function statCard(label, value, className) {
-    return '<div class="stat ' + (className || '') + '"><span>' + label + '</span><b>' + value + '</b></div>';
+    return '<div class="stat ' + (className || '') + '"><span>' + esc(label) + '</span><b>' + value + '</b></div>';
   }
 
   function histSummaryHtml() {
@@ -2403,7 +3364,7 @@
     var isWeek = mode === 'week';
     if (!tasks.length) {
       return '<div class="hist-summary"><div class="h-empty">' +
-        (isWeek ? '这一周还没有填写过待办<br>换个星期看看' : '这个月还没有填写过待办<br>切到「月历」或上个月看看') +
+        t(isWeek ? 'sumEmptyWeek' : 'sumEmptyMonth') +
         '</div></div>';
     }
     var total = tasks.length;
@@ -2414,10 +3375,10 @@
 
     var html = '<div class="hist-summary">';
     html += '<div class="sum-stats">' +
-      statCard('新增待办', total) +
-      statCard('已完成', done) +
-      statCard('完成率', rate + '%', 'hl') +
-      statCard('活跃天数', Object.keys(activeDays).length) +
+      statCard(t('statAdded'), total) +
+      statCard(t('statDone'), done) +
+      statCard(t('statRate'), rate + '%', 'hl') +
+      statCard(t('statDays'), Object.keys(activeDays).length) +
       '</div>';
 
     var tagCounts = [];
@@ -2436,12 +3397,12 @@
     });
     var untagged = tasks.filter(function (task) { return !task.tags.length; }).length;
     if (untagged) {
-      tagRows += '<div class="tag-row"><span class="tag-name">无标签</span>' +
+      tagRows += '<div class="tag-row"><span class="tag-name">' + esc(t('tagNone')) + '</span>' +
         '<div class="tbar"><i style="width:' + Math.round((untagged / total) * 100) + '%;background:#C0CEDF"></i></div>' +
         '<span class="cnt">' + untagged + '</span></div>';
     }
-    html += '<div class="sum-sec"><div class="sum-sec-title">标签分布</div>' +
-      (tagRows || '<div class="h-empty">' + (isWeek ? '本周' : '本月') + '没有使用标签</div>') + '</div>';
+    html += '<div class="sum-sec"><div class="sum-sec-title">' + esc(t('tagDist')) + '</div>' +
+      (tagRows || '<div class="h-empty">' + esc(t(isWeek ? 'tagDistNoneWeek' : 'tagDistNoneMonth')) + '</div>') + '</div>';
 
     var groups = {};
     tasks.forEach(function (task) {
@@ -2450,14 +3411,17 @@
       groups[key].push(task);
     });
     var keys = Object.keys(groups).sort().reverse();
-    html += '<div class="sum-sec"><div class="sum-sec-title">每日填写 ' +
-      '<button class="copy-btn" data-copy="' + mode + '">复制总结</button></div>';
+    html += '<div class="sum-sec"><div class="sum-sec-title">' + esc(t('dailyFill')) +
+      '<button class="copy-btn" data-copy="' + mode + '">' + esc(t('copySummary')) + '</button></div>';
     keys.forEach(function (key) {
       var list = groups[key];
       var listDone = list.filter(function (task) { return task.done; }).length;
       var date = new Date(list[0].createdAt);
-      html += '<div class="sum-day"><b>' + (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日 · ' + WEEK[date.getDay()] + '</b>' +
-        '<span>' + list.length + ' 条 · 完成 ' + listDone + '</span><span class="ln"></span></div>';
+      var sumDayTitle = isEn()
+        ? (MONTHS_EN[date.getMonth()] + ' ' + date.getDate() + ' · ' + weekNames()[date.getDay()])
+        : ((date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日 · ' + weekNames()[date.getDay()]);
+      html += '<div class="sum-day"><b>' + esc(sumDayTitle) + '</b>' +
+        '<span>' + esc(t('sumDayMeta', { total: list.length, done: listDone })) + '</span><span class="ln"></span></div>';
       list.sort(function (a, b) { return a.createdAt - b.createdAt; });
       list.forEach(function (task) { html += historyTaskHtml(task); });
     });
@@ -2469,6 +3433,10 @@
     ensureWeekStart();
     var end = new Date(histWeekStart);
     end.setDate(end.getDate() + 6);
+    if (isEn()) {
+      return MONTHS_EN[histWeekStart.getMonth()] + ' ' + histWeekStart.getDate() + ' - ' +
+        MONTHS_EN[end.getMonth()] + ' ' + end.getDate() + ', ' + histWeekStart.getFullYear();
+    }
     return histWeekStart.getFullYear() + ' 年 ' +
       (histWeekStart.getMonth() + 1) + ' 月 ' + histWeekStart.getDate() + ' 日 - ' +
       (end.getMonth() + 1) + ' 月 ' + end.getDate() + ' 日';
@@ -2483,11 +3451,11 @@
     var activeDays = {};
     tasks.forEach(function (task) { activeDays[dateKeyFromTs(task.createdAt)] = true; });
     var title = isWeek
-      ? (weekTitleText() + ' 周总结')
-      : (histYear + ' 年 ' + (histMonth + 1) + ' 月待办回顾');
+      ? (weekTitleText() + t('sumWeekTitleSuffix'))
+      : t('sumMonthTitle', { y: histYear, m: isEn() ? MONTHS_EN[histMonth] : (histMonth + 1) });
     var lines = [
       title,
-      '新增 ' + total + ' 条 · 完成 ' + done + ' 条 · 完成率 ' + rate + '% · 活跃 ' + Object.keys(activeDays).length + ' 天'
+      t('sumExportMeta', { total: total, done: done, rate: rate, days: Object.keys(activeDays).length })
     ];
 
     var tagParts = [];
@@ -2497,8 +3465,8 @@
       if (count) tagParts.push(tag.name + ' ' + count);
     });
     var untagged = tasks.filter(function (task) { return !task.tags.length; }).length;
-    if (untagged) tagParts.push('无标签 ' + untagged);
-    if (tagParts.length) lines.push('标签：' + tagParts.join(' · '));
+    if (untagged) tagParts.push(t('tagNone') + ' ' + untagged);
+    if (tagParts.length) lines.push(t('sumExportTags') + tagParts.join(' · '));
     lines.push('');
 
     var groups = {};
@@ -2511,8 +3479,12 @@
       var list = groups[key];
       var listDone = list.filter(function (task) { return task.done; }).length;
       var date = new Date(list[0].createdAt);
-      lines.push('【' + (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日 · ' + WEEK[date.getDay()] + '】' +
-        list.length + ' 条 / 完成 ' + listDone);
+      var dayHeader = isEn()
+        ? ('[' + MONTHS_EN[date.getMonth()] + ' ' + date.getDate() + ' · ' + weekNames()[date.getDay()] + '] ' +
+            t('sumExportDayMeta', { total: list.length, done: listDone }))
+        : ('【' + (date.getMonth() + 1) + ' 月 ' + date.getDate() + ' 日 · ' + weekNames()[date.getDay()] + '】' +
+            t('sumExportDayMeta', { total: list.length, done: listDone }));
+      lines.push(dayHeader);
       list.sort(function (a, b) { return a.createdAt - b.createdAt; });
       list.forEach(function (task) {
         var tagNames = task.tags.map(function (id) {
@@ -2521,7 +3493,7 @@
         }).filter(Boolean);
         lines.push((task.done ? '✓ ' : '○ ') + task.title +
           (tagNames.length ? '  ' + tagNames.join(' ') : '') +
-          (task.archived ? '  (已归档)' : ''));
+          (task.archived ? t('sumExportArchived') : ''));
       });
       lines.push('');
     });
@@ -2540,11 +3512,11 @@
     var isWeek = mode === 'week';
     var text = isWeek ? histWeekSummaryText() : histSummaryText();
     if (!text) {
-      showToast(isWeek ? '本周还没有记录' : '本月还没有记录');
+      showToast(t(isWeek ? 'copyEmptyWeek' : 'copyEmptyMonth'));
       return;
     }
-    var done = function () { showToast(isWeek ? '已复制本周总结' : '已复制本月总结'); };
-    var fail = function () { showToast('复制失败，请改用导出数据'); };
+    var done = function () { showToast(t(isWeek ? 'copyWeekDone' : 'copyMonthDone')); };
+    var fail = function () { showToast(t('copyFail')); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () {
         if (legacyCopy(text)) done(); else fail();
@@ -2575,7 +3547,7 @@
 
   function restoreHistoryTask(id) {
     if (state.locked) {
-      showToast('请先解锁编辑，再恢复归档待办');
+      showToast(t('toastUnlockRestore'));
       return;
     }
     var task = taskById(id);
@@ -2583,7 +3555,7 @@
     task.archived = false;
     save();
     renderAll();
-    showToast('已恢复到待办列表');
+    showToast(t('toastRestored'));
   }
 
   function onHistoryClick(event) {
@@ -2608,13 +3580,13 @@
 
   function addTagPickerHtml() {
     var options = '<button class="pop-opt' + (!state.addTag ? ' on' : '') + '" data-pick-tag="">' +
-      '<span class="pop-dot" style="background:#C0CEDF"></span>无标签</button>';
+      '<span class="pop-dot" style="background:#C0CEDF"></span>' + esc(t('tagNone')) + '</button>';
     state.tags.forEach(function (tag) {
       options += '<button class="pop-opt' + (state.addTag === tag.id ? ' on' : '') + '" data-pick-tag="' + tag.id + '">' +
         '<span class="pop-dot ' + tag.color + '"></span>' + esc(tag.name) + '</button>';
     });
-    return '<div class="pop-head">新建待办的标签</div>' + options +
-      '<p class="pop-hint">稍后也可以在编辑待办时单独修改标签与日期。</p>';
+    return '<div class="pop-head">' + esc(t('newTaskTagHead')) + '</div>' + options +
+      '<p class="pop-hint">' + esc(t('newTaskTagHint')) + '</p>';
   }
 
   function openTagManager() {
@@ -2635,16 +3607,16 @@
         rows += '<div class="pop-tag">' +
           '<span class="pop-dot ' + tag.color + '"></span>' +
           '<input value="' + esc(tag.name) + '" data-tag-name="' + tag.id + '" maxlength="20" spellcheck="false">' +
-          '<button class="pop-del" data-tag-del="' + tag.id + '" title="删除标签">' + ICONS.close + '</button>' +
+          '<button class="pop-del" data-tag-del="' + tag.id + '" title="' + esc(t('tagDelTitle')) + '">' + ICONS.close + '</button>' +
           '</div>';
       });
     } else {
-      rows = '<p class="pop-hint">还没有标签，先创建一个吧。</p>';
+      rows = '<p class="pop-hint">' + esc(t('tagManageEmpty')) + '</p>';
     }
-    return '<div class="pop-head">管理标签</div>' + rows +
-      '<div class="pop-add"><input id="newTagName" maxlength="20" placeholder="新标签名称" spellcheck="false">' +
-      '<button data-create-tag="1" title="添加标签">' + ICONS.plus + '</button></div>' +
-      '<p class="pop-hint">删除标签只会移除标记，不会删除待办。</p>';
+    return '<div class="pop-head">' + esc(t('tagManageHead')) + '</div>' + rows +
+      '<div class="pop-add"><input id="newTagName" maxlength="20" placeholder="' + esc(t('tagNewPh')) + '" spellcheck="false">' +
+      '<button data-create-tag="1" title="' + esc(t('tagAddTitle')) + '">' + ICONS.plus + '</button></div>' +
+      '<p class="pop-hint">' + esc(t('tagManageHint')) + '</p>';
   }
 
   function createTag() {
@@ -2654,7 +3626,7 @@
     if (!name) return;
     var exists = state.tags.some(function (tag) { return tag.name === name; });
     if (exists) {
-      showToast('标签「' + name + '」已存在');
+      showToast(t('tagExists', { name: name }));
       return;
     }
     var color = COLORS[state.tags.length % COLORS.length];
@@ -2692,7 +3664,7 @@
     if (clean === tag.name) return;
     var duplicate = state.tags.some(function (item) { return item.id !== id && item.name === clean; });
     if (duplicate) {
-      showToast('标签「' + clean + '」已存在');
+      showToast(t('tagExists', { name: clean }));
       reopenTagManager();
       return;
     }
@@ -2861,18 +3833,20 @@
     return String(entry.period || '');
   }
 
-  function defaultGoalMonitor() {
+  function defaultGoalMonitor(lang) {
+    var targetLang = (lang === 'zh' || lang === 'en') ? lang : curLang();
     return {
-      title: '每日目标',
+      title: defaultGoalTitleForLang(targetLang),
       collapsed: false,
       items: [],
       history: []
     };
   }
 
-  function defaultTrackerMonitor() {
+  function defaultTrackerMonitor(lang) {
+    var targetLang = (lang === 'zh' || lang === 'en') ? lang : curLang();
     return {
-      title: '天数追踪',
+      title: defaultTrackerTitleForLang(targetLang),
       collapsed: false,
       archivedCollapsed: true,
       items: []
@@ -2994,8 +3968,8 @@
     return order;
   }
 
-  function normalizeGoalMonitor(raw) {
-    var base = defaultGoalMonitor();
+  function normalizeGoalMonitor(raw, lang) {
+    var base = defaultGoalMonitor(lang);
     if (!raw || typeof raw !== 'object') return base;
     if (typeof raw.title === 'string' && raw.title.trim()) {
       base.title = raw.title.trim().slice(0, 20);
@@ -3018,8 +3992,8 @@
     return base;
   }
 
-  function migrateTwitterMonitor(raw) {
-    var base = defaultGoalMonitor();
+  function migrateTwitterMonitor(raw, lang) {
+    var base = defaultGoalMonitor(lang);
     if (!raw || typeof raw !== 'object') return base;
     base.collapsed = raw.collapsed === true;
     var lastDate = isValidIsoDate(raw.lastDate) ? raw.lastDate : todayIso();
@@ -3101,8 +4075,8 @@
     };
   }
 
-  function normalizeTrackerMonitor(raw) {
-    var base = defaultTrackerMonitor();
+  function normalizeTrackerMonitor(raw, lang) {
+    var base = defaultTrackerMonitor(lang);
     if (!raw || typeof raw !== 'object') return base;
     if (typeof raw.title === 'string' && raw.title.trim()) {
       base.title = raw.title.trim().slice(0, 20);
@@ -3126,8 +4100,8 @@
     return base;
   }
 
-  function migrateProjectMonitor(raw) {
-    var base = defaultTrackerMonitor();
+  function migrateProjectMonitor(raw, lang) {
+    var base = defaultTrackerMonitor(lang);
     if (!raw || typeof raw !== 'object') return base;
     base.collapsed = raw.collapsed === true;
     base.archivedCollapsed = true;
@@ -3251,19 +4225,19 @@
 
   function trackerPillInfo(item, todayStr) {
     var today = todayStr || todayIso();
-    if (!item) return { text: 'Day 0', stateClass: '' };
+    if (!item) return { text: t('monDayUp', { n: 0 }), stateClass: '' };
     if (item.mode === 'down') {
       if (item.archived) {
-        return { text: '目标 ' + item.date, stateClass: '' };
+        return { text: t('monDownArchTarget', { date: item.date }), stateClass: '' };
       }
       var diff = diffDays(item.date, today);
-      if (diff > 0) return { text: '剩 ' + diff + ' 天', stateClass: '' };
-      if (diff === 0) return { text: '就是今天', stateClass: ' is-today' };
-      return { text: '已过 ' + Math.abs(diff) + ' 天', stateClass: ' is-overdue' };
+      if (diff > 0) return { text: t('monDownLeft', { n: diff }), stateClass: '' };
+      if (diff === 0) return { text: t('monDownToday'), stateClass: ' is-today' };
+      return { text: t('monDownOverdue', { n: Math.abs(diff) }), stateClass: ' is-overdue' };
     }
     var days = calcTrackerUpDays(item, today);
-    var suffix = (!item.archived && item.status === 'paused') ? ' · 暂停' : '';
-    return { text: 'Day ' + days + suffix, stateClass: '' };
+    var isPaused = !item.archived && item.status === 'paused';
+    return { text: isPaused ? t('monDayPaused', { n: days }) : t('monDayUp', { n: days }), stateClass: '' };
   }
 
   /* ---------------- auto-archive (monthly schedule) ---------------- */
@@ -3356,12 +4330,16 @@
   }
 
   function nextAutoArchiveLabel(aa, nowDateObj) {
-    if (!aa || !aa.enabled) return '已关闭';
+    if (!aa || !aa.enabled) return t('setAaOff');
     var now = nowDateObj || new Date();
     var thisTarget = scheduledArchiveDate(now.getFullYear(), now.getMonth(), aa.day, aa.time);
     var nextDate = (aa.lastCycle < ymOfDate(now) && now.getTime() < thisTarget.getTime())
       ? thisTarget
       : scheduledArchiveDate(now.getFullYear(), now.getMonth() + 1, aa.day, aa.time);
+    if (isEn()) {
+      return MONTHS_EN[nextDate.getMonth()] + ' ' + nextDate.getDate() + ', ' +
+        nextDate.getFullYear() + ' ' + pad2(nextDate.getHours()) + ':' + pad2(nextDate.getMinutes());
+    }
     return nextDate.getFullYear() + ' 年 ' + (nextDate.getMonth() + 1) + ' 月 ' +
       nextDate.getDate() + ' 日 ' + pad2(nextDate.getHours()) + ':' + pad2(nextDate.getMinutes());
   }
@@ -3369,7 +4347,7 @@
   function notifyAutoArchiveToast(aaRes) {
     if (!aaRes || !aaRes.count) return;
     var ids = aaRes.archivedIds.slice();
-    showToast('已自动归档 ' + ids.length + ' 条 · 点顶部日历「回顾」可随时恢复', '撤销', function () {
+    showToast(t('setAaToastAuto', { n: ids.length }), t('undo'), function () {
       var restored = 0;
       ids.forEach(function (id) {
         var task = taskById(id);
@@ -3460,7 +4438,7 @@
   }
 
   function colorPickerHtml(selectedColor, fieldName) {
-    var html = '<div class="bt-mon-color-pick" role="radiogroup" aria-label="选择颜色">';
+    var html = '<div class="bt-mon-color-pick" role="radiogroup" aria-label="' + esc(t('monColorAria')) + '">';
     COLORS.forEach(function (c) {
       var on = c === selectedColor;
       html += '<button type="button" class="bt-mon-color-opt c-' + c + (on ? ' is-on' : '') + '" data-mon-action="pick-color" data-field="' + fieldName + '" data-color="' + c + '" title="' + c + '" aria-checked="' + (on ? 'true' : 'false') + '"></button>';
@@ -3471,38 +4449,38 @@
   function renderMonitorTitleEditHtml(sec, value) {
     var inputId = sec === 'goal' ? 'monGoalTitleInput' : 'monTrkTitleInput';
     return '<div class="bt-mon-sec-title-form" data-mon-form="title">' +
-      '<input id="' + inputId + '" class="bt-mon-input title-edit" type="text" maxlength="20" autocomplete="off" placeholder="区块标题" data-mon-field="sec-title" value="' + esc(value) + '">' +
-      '<button type="button" class="bt-mon-btn" data-mon-action="title-cancel">取消</button>' +
-      '<button type="button" class="bt-mon-btn primary" data-mon-action="title-save">确定</button>' +
+      '<input id="' + inputId + '" class="bt-mon-input title-edit" type="text" maxlength="20" autocomplete="off" placeholder="' + esc(t('monTitlePh')) + '" data-mon-field="sec-title" value="' + esc(value) + '">' +
+      '<button type="button" class="bt-mon-btn" data-mon-action="title-cancel">' + esc(t('cancel')) + '</button>' +
+      '<button type="button" class="bt-mon-btn primary" data-mon-action="title-save">' + esc(t('confirm')) + '</button>' +
     '</div>';
   }
 
   function renderGoalEditorForm(ed) {
     var cycleOpts = GOAL_CYCLES.map(function (c) {
-      return '<option value="' + c + '"' + (ed.cycle === c ? ' selected' : '') + '>' + GOAL_CYCLE_LABELS[c] + '</option>';
+      return '<option value="' + c + '"' + (ed.cycle === c ? ' selected' : '') + '>' + esc(cycleLabel(c)) + '</option>';
     }).join('');
     var extraHtml = '';
     if (ed.expanded) {
       extraHtml = '<div class="bt-mon-form-extra">' +
         '<div class="bt-mon-form-row">' +
-          '<input id="monGoalUnitInput" class="bt-mon-input unit" type="text" maxlength="8" autocomplete="off" placeholder="单位(可选)" title="显示单位，如 条 / 分钟" data-mon-field="goal-unit" value="' + esc(ed.unit) + '">' +
-          '<input id="monGoalStepInput" class="bt-mon-input step" type="number" min="1" max="9999" step="1" placeholder="步长" title="每次点击 +/- 增减数值" data-mon-field="goal-step" value="' + esc(ed.step) + '">' +
-          '<select id="monGoalCycleSelect" class="bt-mon-select" title="重置周期" data-mon-field="goal-cycle">' + cycleOpts + '</select>' +
+          '<input id="monGoalUnitInput" class="bt-mon-input unit" type="text" maxlength="8" autocomplete="off" placeholder="' + esc(t('monGoalUnitPh')) + '" title="' + esc(t('monGoalUnitTip')) + '" data-mon-field="goal-unit" value="' + esc(ed.unit) + '">' +
+          '<input id="monGoalStepInput" class="bt-mon-input step" type="number" min="1" max="9999" step="1" placeholder="' + esc(t('monGoalStepPh')) + '" title="' + esc(t('monGoalStepTip')) + '" data-mon-field="goal-step" value="' + esc(ed.step) + '">' +
+          '<select id="monGoalCycleSelect" class="bt-mon-select" title="' + esc(t('monGoalCycleTip')) + '" data-mon-field="goal-cycle">' + cycleOpts + '</select>' +
         '</div>' +
         '<div class="bt-mon-form-row">' +
-          '<input id="monGoalCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="分类(可选)" data-mon-field="goal-category" value="' + esc(ed.category) + '">' +
+          '<input id="monGoalCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="' + esc(t('monGoalCatPh')) + '" data-mon-field="goal-category" value="' + esc(ed.category) + '">' +
           colorPickerHtml(ed.color, 'goal') +
         '</div>' +
       '</div>';
     }
     return '<div class="bt-mon-form" data-mon-form="goal">' +
       '<div class="bt-mon-form-main">' +
-        '<input id="monGoalLabelInput" class="bt-mon-input" type="text" maxlength="24" autocomplete="off" placeholder="目标名称，如 专注阅读" data-mon-field="goal-label" value="' + esc(ed.label) + '">' +
-        '<input id="monGoalTargetInput" class="bt-mon-input num" type="number" min="1" max="99999" step="1" placeholder="目标" title="周期目标数值" data-mon-field="goal-target" value="' + esc(ed.target) + '">' +
-        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="goal-toggle-more" title="展开或收起更多属性">' + (ed.expanded ? '收起' : '更多') + '</button>' +
+        '<input id="monGoalLabelInput" class="bt-mon-input" type="text" maxlength="24" autocomplete="off" placeholder="' + esc(t('monGoalNamePh')) + '" data-mon-field="goal-label" value="' + esc(ed.label) + '">' +
+        '<input id="monGoalTargetInput" class="bt-mon-input num" type="number" min="1" max="99999" step="1" placeholder="' + esc(t('monGoalTargetPh')) + '" title="' + esc(t('monGoalTargetTip')) + '" data-mon-field="goal-target" value="' + esc(ed.target) + '">' +
+        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="goal-toggle-more" title="' + esc(t('monMoreTip')) + '">' + esc(ed.expanded ? t('monCollapse') : t('monMore')) + '</button>' +
         '<div class="bt-mon-form-actions">' +
-          '<button type="button" class="bt-mon-btn" data-mon-action="goal-cancel">取消</button>' +
-          '<button type="button" class="bt-mon-btn primary" data-mon-action="goal-save">保存</button>' +
+          '<button type="button" class="bt-mon-btn" data-mon-action="goal-cancel">' + esc(t('cancel')) + '</button>' +
+          '<button type="button" class="bt-mon-btn primary" data-mon-action="goal-save">' + esc(t('save')) + '</button>' +
         '</div>' +
       '</div>' +
       extraHtml +
@@ -3515,23 +4493,23 @@
     if (ed.expanded) {
       extraHtml = '<div class="bt-mon-form-extra">' +
         '<div class="bt-mon-form-row">' +
-          '<input id="monTrkCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="分类(可选)" data-mon-field="trk-category" value="' + esc(ed.category) + '">' +
+          '<input id="monTrkCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="' + esc(t('monTrkCatPh')) + '" data-mon-field="trk-category" value="' + esc(ed.category) + '">' +
           colorPickerHtml(ed.color, 'trk') +
         '</div>' +
       '</div>';
     }
     return '<div class="bt-mon-form" data-mon-form="trk">' +
       '<div class="bt-mon-form-main">' +
-        '<input id="monTrkNameInput" class="bt-mon-input" type="text" maxlength="40" autocomplete="off" placeholder="追踪名称" data-mon-field="trk-name" value="' + esc(ed.name) + '">' +
-        '<div class="bt-mon-mode-seg" role="group" aria-label="计时模式">' +
-          '<button type="button" class="bt-mon-mode-btn' + (!isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="up">正计时</button>' +
-          '<button type="button" class="bt-mon-mode-btn' + (isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="down">倒计时</button>' +
+        '<input id="monTrkNameInput" class="bt-mon-input" type="text" maxlength="40" autocomplete="off" placeholder="' + esc(t('monTrkNamePh')) + '" data-mon-field="trk-name" value="' + esc(ed.name) + '">' +
+        '<div class="bt-mon-mode-seg" role="group" aria-label="' + esc(t('monTrkModeAria')) + '">' +
+          '<button type="button" class="bt-mon-mode-btn' + (!isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="up">' + esc(t('monTrkUp')) + '</button>' +
+          '<button type="button" class="bt-mon-mode-btn' + (isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="down">' + esc(t('monTrkDown')) + '</button>' +
         '</div>' +
-        '<input id="monTrkDateInput" class="bt-mon-input date" type="date" title="' + (isDown ? '目标日期' : '开始日期') + '" data-mon-field="trk-date" value="' + esc(ed.date) + '">' +
-        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="trk-toggle-more" title="展开或收起更多属性">' + (ed.expanded ? '收起' : '更多') + '</button>' +
+        '<input id="monTrkDateInput" class="bt-mon-input date" type="date" title="' + esc(isDown ? t('monTrkDateDownTip') : t('monTrkDateUpTip')) + '" data-mon-field="trk-date" value="' + esc(ed.date) + '">' +
+        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="trk-toggle-more" title="' + esc(t('monMoreTip')) + '">' + esc(ed.expanded ? t('monCollapse') : t('monMore')) + '</button>' +
         '<div class="bt-mon-form-actions">' +
-          '<button type="button" class="bt-mon-btn" data-mon-action="trk-cancel">取消</button>' +
-          '<button type="button" class="bt-mon-btn primary" data-mon-action="trk-save">保存</button>' +
+          '<button type="button" class="bt-mon-btn" data-mon-action="trk-cancel">' + esc(t('cancel')) + '</button>' +
+          '<button type="button" class="bt-mon-btn primary" data-mon-action="trk-save">' + esc(t('save')) + '</button>' +
         '</div>' +
       '</div>' +
       extraHtml +
@@ -3570,18 +4548,18 @@
       if (gm.items.length > 2) firstParts.push('+' + (gm.items.length - 2));
       summaryParts.push('<b class="' + (allGoalDone ? 'is-done' : '') + '">' + firstParts.join(' · ') + '</b>');
     } else {
-      summaryParts.push(esc(gm.title) + ' 0 项');
+      summaryParts.push(esc(t('monSummaryItems0', { title: gm.title })));
     }
     summaryParts.push(esc(trk.title) + ' <b>' + activeTrackers.length + '</b>');
 
     var html = '';
     html += '<div class="bt-mon-bar">' +
-      '<button type="button" class="bt-mon-bar-toggle" data-mon-action="toggle-panel" aria-expanded="' + (!state.monitorsCollapsed ? 'true' : 'false') + '" title="' + (state.monitorsCollapsed ? '展开监控面板' : '折叠监控面板') + '">' +
+      '<button type="button" class="bt-mon-bar-toggle" data-mon-action="toggle-panel" aria-expanded="' + (!state.monitorsCollapsed ? 'true' : 'false') + '" title="' + esc(state.monitorsCollapsed ? t('monPanelExpand') : t('monPanelCollapse')) + '">' +
         '<span class="bt-mon-chev' + (state.monitorsCollapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
-        '<span class="bt-mon-bar-title">日常监控</span>' +
+        '<span class="bt-mon-bar-title">' + esc(t('monPanelTitle')) + '</span>' +
         '<span class="bt-mon-bar-summary">' + summaryParts.join(' · ') + '</span>' +
       '</button>' +
-      '<button type="button" id="monTplBtn" class="bt-mon-tpl-btn bt-mon-edit-only" data-mon-action="open-templates" data-popover-anchor="monitorTemplates" title="套用预设监控模板">模板</button>' +
+      '<button type="button" id="monTplBtn" class="bt-mon-tpl-btn bt-mon-edit-only" data-mon-action="open-templates" data-popover-anchor="monitorTemplates" title="' + esc(t('monTplTip')) + '">' + esc(t('monTplBtn')) + '</button>' +
     '</div>';
 
     if (!state.monitorsCollapsed) {
@@ -3590,14 +4568,14 @@
 
       if (bothEmpty) {
         html += '<div class="bt-mon-empty-guide">' +
-          '<p class="bt-mon-guide-text">在这里记录每日打卡与重要天数，不用自己从零配置。</p>' +
+          '<p class="bt-mon-guide-text">' + esc(t('monEmptyGuideText')) + '</p>' +
           '<div class="bt-mon-guide-actions">' +
             (state.locked
-              ? '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-unlock">解锁并开始配置</button>'
-              : '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-templates" data-popover-anchor="monitorTemplates">一键套用预设模板</button>' +
+              ? '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-unlock">' + esc(t('monEmptyGuideUnlock')) + '</button>'
+              : '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-templates" data-popover-anchor="monitorTemplates">' + esc(t('monEmptyGuideTpl')) + '</button>' +
                 '<div class="bt-mon-guide-links">' +
-                  '<button type="button" class="bt-mon-guide-link" data-mon-action="goal-open-add">+ 手动加目标</button>' +
-                  '<button type="button" class="bt-mon-guide-link" data-mon-action="trk-open-add">+ 手动加天数</button>' +
+                  '<button type="button" class="bt-mon-guide-link" data-mon-action="goal-open-add">' + esc(t('monEmptyGuideAddGoal')) + '</button>' +
+                  '<button type="button" class="bt-mon-guide-link" data-mon-action="trk-open-add">' + esc(t('monEmptyGuideAddTrk')) + '</button>' +
                 '</div>') +
           '</div>' +
         '</div>' +
@@ -3619,11 +4597,11 @@
           '<button type="button" class="bt-mon-sec-toggle" data-mon-action="toggle-goal" aria-expanded="' + (!gm.collapsed ? 'true' : 'false') + '">' +
             '<span class="bt-mon-chev' + (gm.collapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
             '<span class="bt-mon-sec-title-text">' + esc(gm.title) + '</span>' +
-            '<span class="bt-mon-badge' + (allGoalDone ? ' is-done' : '') + '">' + goalDoneCount + '/' + gm.items.length + ' 达标</span>' +
+            '<span class="bt-mon-badge' + (allGoalDone ? ' is-done' : '') + '">' + esc(t('monBadgeDone', { done: goalDoneCount, total: gm.items.length })) + '</span>' +
           '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
-            '<button type="button" class="bt-mon-icon-btn" data-mon-action="goal-edit-title" title="修改区块标题">' + ICONS.pencil + '</button>' +
-            '<button type="button" class="bt-mon-add-btn" data-mon-action="goal-open-add" title="新增目标项">' + ICONS.plus + '<span>目标</span></button>' +
+            '<button type="button" class="bt-mon-icon-btn" data-mon-action="goal-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
+            '<button type="button" class="bt-mon-add-btn" data-mon-action="goal-open-add" title="' + esc(t('monAddGoalTip')) + '">' + ICONS.plus + '<span>' + esc(t('monAddGoal')) + '</span></button>' +
           '</div>' +
         '</div>';
       }
@@ -3631,7 +4609,7 @@
       if (!gm.collapsed) {
         html += '<div class="bt-mon-sec-content">';
         if (gm.items.length === 0 && (!monGoalEditor || monGoalEditor.mode !== 'add')) {
-          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无目标项（解锁后可添加或套用右上「模板」）' : '暂无目标项，点「+ 目标」添加或点右上「模板」一键套用') + '</div>';
+          html += '<div class="bt-mon-empty">' + esc(state.locked ? t('monGoalEmptyLocked') : t('monGoalEmptyUnlocked')) + '</div>';
         }
         gm.items.forEach(function (it) {
           if (!state.locked && monGoalEditor && monGoalEditor.mode === 'edit' && monGoalEditor.id === it.id) {
@@ -3641,10 +4619,10 @@
           var reached = it.count >= it.target;
           var decDisabled = it.count <= 0;
           var unitText = it.unit ? (' ' + it.unit) : '';
-          var cycleTag = it.cycle !== 'daily' ? '<span class="bt-mon-cycle-tag">' + GOAL_CYCLE_SHORT[it.cycle] + '</span>' : '';
+          var cycleTag = it.cycle !== 'daily' ? '<span class="bt-mon-cycle-tag">' + esc(cycleShort(it.cycle)) + '</span>' : '';
           var catTag = it.category ? '<span class="bt-mon-cat-pill c-' + it.color + '">' + esc(it.category) + '</span>' : '';
-          var stepLabel = it.step > 1 ? ('（步长 ' + it.step + '）') : '';
-          var tip = it.label + (it.category ? (' [' + it.category + ']') : '') + ' · ' + GOAL_CYCLE_LABELS[it.cycle] + ' ' + it.count + '/' + it.target + unitText + stepLabel;
+          var stepLabel = it.step > 1 ? t('monStepSuffix', { step: it.step }) : '';
+          var tip = it.label + (it.category ? (' [' + it.category + ']') : '') + ' · ' + cycleLabel(it.cycle) + ' ' + it.count + '/' + it.target + unitText + stepLabel;
 
           html += '<div class="bt-mon-goal-row' + (reached ? ' is-done' : '') + '">' +
             '<div class="bt-mon-goal-left" title="' + esc(tip) + '">' +
@@ -3657,10 +4635,10 @@
             '</div>' +
             '<div class="bt-mon-goal-right">' +
               '<span class="bt-mon-goal-ratio">' + it.count + ' / ' + it.target + (it.unit ? '<span class="bt-mon-unit">' + esc(it.unit) + '</span>' : '') + '</span>' +
-              '<button type="button" class="bt-mon-step-btn' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="goal-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="减 ' + it.step + '">−</button>' +
-              '<button type="button" class="bt-mon-step-btn plus" data-mon-action="goal-inc" data-id="' + esc(it.id) + '" title="加 ' + it.step + '">+</button>' +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="goal-open-edit" data-id="' + esc(it.id) + '" title="编辑目标">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="goal-del" data-id="' + esc(it.id) + '" title="删除目标">' + ICONS.close + '</button>' +
+              '<button type="button" class="bt-mon-step-btn' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="goal-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="' + esc(t('monStepDec', { step: it.step })) + '">−</button>' +
+              '<button type="button" class="bt-mon-step-btn plus" data-mon-action="goal-inc" data-id="' + esc(it.id) + '" title="' + esc(t('monStepInc', { step: it.step })) + '">+</button>' +
+              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="goal-open-edit" data-id="' + esc(it.id) + '" title="' + esc(t('monEditGoalTip')) + '">' + ICONS.pencil + '</button>' +
+              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="goal-del" data-id="' + esc(it.id) + '" title="' + esc(t('monDelGoalTip')) + '">' + ICONS.close + '</button>' +
             '</div>' +
           '</div>';
         });
@@ -3683,8 +4661,8 @@
             '<span class="bt-mon-badge">' + activeTrackers.length + '</span>' +
           '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
-            '<button type="button" class="bt-mon-icon-btn" data-mon-action="trk-edit-title" title="修改区块标题">' + ICONS.pencil + '</button>' +
-            '<button type="button" class="bt-mon-add-btn" data-mon-action="trk-open-add" title="添加追踪项">' + ICONS.plus + '<span>追踪</span></button>' +
+            '<button type="button" class="bt-mon-icon-btn" data-mon-action="trk-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
+            '<button type="button" class="bt-mon-add-btn" data-mon-action="trk-open-add" title="' + esc(t('monAddTrkTip')) + '">' + ICONS.plus + '<span>' + esc(t('monAddTrk')) + '</span></button>' +
           '</div>' +
         '</div>';
       }
@@ -3692,7 +4670,7 @@
       if (!trk.collapsed) {
         html += '<div class="bt-mon-sec-content">';
         if (activeTrackers.length === 0 && (!monTrkEditor || monTrkEditor.mode !== 'add')) {
-          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无追踪项（解锁后可添加）' : '暂无进行中追踪项，点击右上「+ 追踪」添加') + '</div>';
+          html += '<div class="bt-mon-empty">' + esc(state.locked ? t('monTrkEmptyLocked') : t('monTrkEmptyUnlocked')) + '</div>';
         }
         html += '<div class="bt-mon-trk-list">';
         activeTrackers.forEach(function (item) {
@@ -3704,7 +4682,9 @@
           var isPaused = !isDown && item.status === 'paused';
           var pill = trackerPillInfo(item, today);
           var catTag = item.category ? '<span class="bt-mon-cat-pill c-' + item.color + '">' + esc(item.category) + '</span>' : '';
-          var tip = item.name + (item.category ? (' [' + item.category + ']') : '') + ' · ' + (isDown ? ('目标日期 ' + item.date) : ('开始日期 ' + item.date + (isPaused ? '（已暂停）' : '（进行中）')));
+          var tip = item.name + (item.category ? (' [' + item.category + ']') : '') + ' · ' + (isDown
+            ? t('monTipDownDate', { date: item.date })
+            : t('monTipUpDate', { date: item.date, status: isPaused ? t('monPausedSuffix') : t('monActiveSuffix') }));
 
           html += '<div class="bt-mon-trk-row' + (isPaused ? ' is-paused' : '') + (isDown ? ' is-down' : '') + '" title="' + esc(tip) + '">' +
             '<div class="bt-mon-trk-info">' +
@@ -3715,11 +4695,11 @@
             '<div class="bt-mon-trk-right">' +
               '<span class="bt-mon-day-pill' + pill.stateClass + '">' + esc(pill.text) + '</span>' +
               (!isDown
-                ? '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-toggle-pause" data-id="' + esc(item.id) + '" title="' + (isPaused ? '恢复天数递增' : '暂停并锁定当前天数') + '">' + (isPaused ? '恢复' : '暂停') + '</button>'
+                ? '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-toggle-pause" data-id="' + esc(item.id) + '" title="' + esc(isPaused ? t('monResumeTip') : t('monPauseTip')) + '">' + esc(isPaused ? t('monResume') : t('monPause')) + '</button>'
                 : '') +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="trk-open-edit" data-id="' + esc(item.id) + '" title="编辑追踪项">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-archive" data-id="' + esc(item.id) + '" title="归档至底部折叠区">归档</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(item.id) + '" title="删除追踪项">' + ICONS.close + '</button>' +
+              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="trk-open-edit" data-id="' + esc(item.id) + '" title="' + esc(t('monEditTrkTip')) + '">' + ICONS.pencil + '</button>' +
+              '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-archive" data-id="' + esc(item.id) + '" title="' + esc(t('monArchiveTip')) + '">' + esc(t('monArchiveBtn')) + '</button>' +
+              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(item.id) + '" title="' + esc(t('monDelTrkTip')) + '">' + ICONS.close + '</button>' +
             '</div>' +
           '</div>';
         });
@@ -3733,7 +4713,7 @@
           html += '<div class="bt-mon-archived-sec' + (trk.archivedCollapsed ? ' is-collapsed' : '') + '">' +
             '<button type="button" class="bt-mon-archived-toggle" data-mon-action="toggle-trk-archived" aria-expanded="' + (!trk.archivedCollapsed ? 'true' : 'false') + '">' +
               '<span class="bt-mon-chev' + (trk.archivedCollapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
-              '<span>已归档 (' + archivedTrackers.length + ')</span>' +
+              '<span>' + esc(t('monArchivedLabel', { n: archivedTrackers.length })) + '</span>' +
             '</button>';
           if (!trk.archivedCollapsed) {
             html += '<div class="bt-mon-archived-list">';
@@ -3748,8 +4728,8 @@
                 '</div>' +
                 '<div class="bt-mon-trk-right">' +
                   '<span class="bt-mon-day-pill is-archived">' + esc(apill.text) + '</span>' +
-                  '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-restore" data-id="' + esc(ait.id) + '" title="恢复到活跃追踪">恢复</button>' +
-                  '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(ait.id) + '" title="删除已归档项">' + ICONS.close + '</button>' +
+                  '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-restore" data-id="' + esc(ait.id) + '" title="' + esc(t('monRestoreTip')) + '">' + esc(t('monRestoreBtn')) + '</button>' +
+                  '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(ait.id) + '" title="' + esc(t('monDelArchTip')) + '">' + ICONS.close + '</button>' +
                 '</div>' +
               '</div>';
             });
@@ -3773,13 +4753,15 @@
   }
 
   function monitorTemplatesPopoverHtml() {
-    var html = '<div class="pop-head">套用预设模板</div>';
+    var lang = curLang();
+    var html = '<div class="pop-head">' + esc(t('monTplHead')) + '</div>';
     MONITOR_TEMPLATES.forEach(function (tpl) {
+      var loc = tpl[lang] || tpl.zh;
       html += '<button type="button" class="pop-opt bt-mon-tpl-opt" data-mon-tpl="' + esc(tpl.id) + '">' +
-        '<span class="bt-mon-tpl-text"><b>' + esc(tpl.name) + '</b><span>' + esc(tpl.desc) + '</span></span>' +
+        '<span class="bt-mon-tpl-text"><b>' + esc(loc.name) + '</b><span>' + esc(loc.desc) + '</span></span>' +
       '</button>';
     });
-    html += '<p class="pop-hint">将同时替换当前目标项与追踪项（支持 4.5 秒内撤销）。</p>';
+    html += '<p class="pop-hint">' + esc(t('monTplHint')) + '</p>';
     return html;
   }
 
@@ -3793,13 +4775,14 @@
       if (MONITOR_TEMPLATES[i].id === tplId) { tpl = MONITOR_TEMPLATES[i]; break; }
     }
     if (!tpl) return;
+    var loc = tpl[curLang()] || tpl.zh;
 
     var prevGoals = JSON.parse(JSON.stringify(state.goalMonitor.items));
     var prevTrackers = JSON.parse(JSON.stringify(state.trackerMonitor.items));
     var now = new Date();
     var today = todayIso();
 
-    state.goalMonitor.items = tpl.goals.map(function (g) {
+    state.goalMonitor.items = loc.goals.map(function (g) {
       return {
         id: uid(),
         label: g.label,
@@ -3813,14 +4796,14 @@
         lastPeriod: periodKeyForCycle(g.cycle || 'daily', now)
       };
     });
-    state.trackerMonitor.items = tpl.trackers.map(function (t) {
+    state.trackerMonitor.items = loc.trackers.map(function (trkItem) {
       return {
         id: uid(),
-        name: t.name,
-        category: t.category || '',
-        color: t.color || 'blue',
-        mode: t.mode === 'down' ? 'down' : 'up',
-        date: addDaysIso(today, t.offsetDays || 0),
+        name: trkItem.name,
+        category: trkItem.category || '',
+        color: trkItem.color || 'blue',
+        mode: trkItem.mode === 'down' ? 'down' : 'up',
+        date: addDaysIso(today, trkItem.offsetDays || 0),
         status: 'active',
         pausedDays: null,
         archived: false,
@@ -3838,7 +4821,7 @@
     save();
     renderMonitors();
 
-    showToast('已套用「' + tpl.name + '」模板', '撤销', function () {
+    showToast(t('monTplApplied', { name: loc.name }), t('undo'), function () {
       state.goalMonitor.items = prevGoals;
       state.trackerMonitor.items = prevTrackers;
       save();
@@ -3896,7 +4879,7 @@
     if (state.locked || !monTitleEditor) return;
     var clean = String(monTitleEditor.value || '').trim().slice(0, 20);
     if (!clean) {
-      showToast('请输入区块标题');
+      showToast(t('monNeedTitle'));
       focusElement(monTitleEditor.sec === 'goal' ? 'monGoalTitleInput' : 'monTrkTitleInput');
       return;
     }
@@ -3915,13 +4898,13 @@
     syncGoalRollover();
     var label = String(monGoalEditor.label || '').trim().slice(0, 24);
     if (!label) {
-      showToast('请输入目标名称');
+      showToast(t('monNeedGoalName'));
       focusElement('monGoalLabelInput');
       return;
     }
     var targetNum = parseInt(monGoalEditor.target, 10);
     if (isNaN(targetNum) || targetNum < 1) {
-      showToast('目标数值需为不小于 1 的整数');
+      showToast(t('monNeedTarget'));
       focusElement('monGoalTargetInput');
       return;
     }
@@ -3929,7 +4912,7 @@
 
     var stepNum = parseInt(monGoalEditor.step, 10);
     if (isNaN(stepNum) || stepNum < 1) {
-      showToast('步长需为不小于 1 的整数');
+      showToast(t('monNeedStep'));
       monGoalEditor.expanded = true;
       renderMonitors();
       focusElement('monGoalStepInput');
@@ -3945,7 +4928,7 @@
 
     if (monGoalEditor.mode === 'add') {
       if (state.goalMonitor.items.length >= 20) {
-        showToast('最多支持 20 个目标项');
+        showToast(t('monMaxGoals'));
         return;
       }
       state.goalMonitor.items.push({
@@ -3985,13 +4968,13 @@
     if (state.locked || !monTrkEditor) return;
     var name = String(monTrkEditor.name || '').trim().slice(0, 40);
     if (!name) {
-      showToast('请输入追踪名称');
+      showToast(t('monNeedTrkName'));
       focusElement('monTrkNameInput');
       return;
     }
     var dateVal = String(monTrkEditor.date || '').trim();
     if (!isValidIsoDate(dateVal)) {
-      showToast('请选择有效日期');
+      showToast(t('monNeedTrkDate'));
       focusElement('monTrkDateInput');
       return;
     }
@@ -4001,7 +4984,7 @@
 
     if (monTrkEditor.modeForm === 'add') {
       if (state.trackerMonitor.items.length >= 50) {
-        showToast('最多支持 50 个追踪项');
+        showToast(t('monMaxTrk'));
         return;
       }
       state.trackerMonitor.items.push({
@@ -4234,7 +5217,7 @@
       if (monGoalEditor && monGoalEditor.id === id) monGoalEditor = null;
       save();
       renderMonitors();
-      showToast('已删除目标「' + clip(removedGoal.label, 14) + '」', '撤销', function () {
+      showToast(t('monDelGoalToast', { name: clip(removedGoal.label, 14) }), t('undo'), function () {
         var list = state.goalMonitor.items;
         if (!goalItemById(removedGoal.id) && list.length < 20) {
           var pos = Math.min(gIdx, list.length);
@@ -4357,7 +5340,7 @@
       if (monTrkEditor && monTrkEditor.id === id) monTrkEditor = null;
       save();
       renderMonitors();
-      showToast('已归档「' + clip(archTrk.name, 14) + '」', '撤销', function () {
+      showToast(t('monArchTrkToast', { name: clip(archTrk.name, 14) }), t('undo'), function () {
         var cur = trackerItemById(id);
         if (!cur) return;
         cur.archived = prevSnap.archived;
@@ -4404,7 +5387,7 @@
       resTrk.archivedDays = null;
       save();
       renderMonitors();
-      showToast('已恢复「' + clip(resTrk.name, 14) + '」', '撤销', function () {
+      showToast(t('monRestTrkToast', { name: clip(resTrk.name, 14) }), t('undo'), function () {
         var cur = trackerItemById(id);
         if (!cur) return;
         cur.archived = beforeRestore.archived;
@@ -4428,7 +5411,7 @@
       if (monTrkEditor && monTrkEditor.id === id) monTrkEditor = null;
       save();
       renderMonitors();
-      showToast('已删除追踪「' + clip(removedTrk.name, 14) + '」', '撤销', function () {
+      showToast(t('monDelTrkToast', { name: clip(removedTrk.name, 14) }), t('undo'), function () {
         var list = state.trackerMonitor.items;
         if (!trackerItemById(removedTrk.id) && list.length < 50) {
           var pos = Math.min(tIdx, list.length);
@@ -4444,20 +5427,13 @@
   /* ---------------- onboarding (3-step guide) ---------------- */
 
   function onboardingStepsData() {
-    var shortcutText = hotkeyLabel ? ('按快捷键 <b>' + esc(hotkeyLabel) + '</b>') : '使用解锁快捷键';
+    var step1Desc = hotkeyLabel
+      ? t('onb1DescKey', { hotkey: esc(hotkeyLabel) })
+      : t('onb1DescNoKey');
     return [
-      {
-        title: '先认识锁定和解锁',
-        desc: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或' + shortcutText + '。'
-      },
-      {
-        title: '每日目标与天数追踪',
-        desc: '上方监控区可记录日常打卡次数与正/倒计时天数，跨天会自动归档清零；不知道怎么配，解锁后点<b>「模板」</b>即可一键套用常用方案。'
-      },
-      {
-        title: '手动归档与自动归档',
-        desc: '解锁后可点待办右侧小盒子图标单条归档，或点底部<b>「归档已完成」</b>批量收起；归档内容全部保存在顶部日历<b>「回顾」</b>中随时可恢复；点右下角齿轮<b>「设置」</b>可开关和修改每月自动归档日。'
-      }
+      { title: t('onb1Title'), desc: step1Desc },
+      { title: t('onb2Title'), desc: t('onb2Desc') },
+      { title: t('onb3Title'), desc: t('onb3Desc') }
     ];
   }
 
@@ -4526,29 +5502,35 @@
     if (!onboardingOpen || !els.onboardingOverlay) return;
     var steps = onboardingStepsData();
     var cur = steps[onboardingStep] || steps[0];
+    var enMode = isEn();
     var dotsHtml = '';
     for (var i = 0; i < steps.length; i++) {
       dotsHtml += '<span class="bt-onb-dot' + (i === onboardingStep ? ' is-on' : '') + '"></span>';
     }
     var actionsHtml = '';
     if (onboardingStep > 0) {
-      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="prev">上一步</button>';
+      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="prev">' + esc(t('onbPrev')) + '</button>';
     }
     if (onboardingStep < steps.length - 1) {
-      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="next">下一步</button>';
+      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="next">' + esc(t('onbNext')) + '</button>';
     } else {
-      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="finish">开始使用</button>';
-      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="unlock-template">解锁并选模板</button>';
+      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="finish">' + esc(t('onbStart')) + '</button>';
+      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="unlock-template">' + esc(t('onbUnlockTpl')) + '</button>';
     }
 
     els.onboardingOverlay.innerHTML =
-      '<div class="bt-onb-card" role="dialog" aria-modal="true" aria-label="新手使用教程">' +
+      '<div class="bt-onb-card" role="dialog" aria-modal="true" aria-label="' + esc(t('onbAria')) + '">' +
         '<div class="bt-onb-head">' +
           '<div class="bt-onb-step-info">' +
-            '<span class="bt-onb-step-badge">第 ' + (onboardingStep + 1) + ' / ' + steps.length + ' 步</span>' +
+            '<span class="bt-onb-step-badge">' + esc(t('onbStepBadge', { cur: onboardingStep + 1, total: steps.length })) + '</span>' +
             '<div class="bt-onb-dots">' + dotsHtml + '</div>' +
           '</div>' +
-          '<button type="button" class="bt-onb-skip" data-onb-act="skip">跳过</button>' +
+          '<div class="bt-onb-head-actions">' +
+            '<button type="button" class="bt-onb-lang-btn" data-onb-act="toggle-lang" title="Switch language / 切换语言">' +
+              '<span class="l-opt' + (!enMode ? ' is-on' : '') + '">中文</span><span class="l-sep">/</span><span class="l-opt' + (enMode ? ' is-on' : '') + '">EN</span>' +
+            '</button>' +
+            '<button type="button" class="bt-onb-skip" data-onb-act="skip">' + esc(t('onbSkip')) + '</button>' +
+          '</div>' +
         '</div>' +
         '<div class="bt-onb-body">' +
           '<h3 class="bt-onb-title">' + esc(cur.title) + '</h3>' +
@@ -4562,7 +5544,9 @@
     var btn = event.target.closest('[data-onb-act]');
     if (!btn) return;
     var act = btn.getAttribute('data-onb-act');
-    if (act === 'skip') {
+    if (act === 'toggle-lang') {
+      switchLanguage(isEn() ? 'zh' : 'en');
+    } else if (act === 'skip') {
       skipOnboarding();
     } else if (act === 'prev') {
       if (onboardingStep > 0) {
@@ -4611,7 +5595,34 @@
       /\.zip$/i.test(url);
   }
 
-  function extractChangelogLatest(markdown) {
+  function extractChangelogBullets(block, lang) {
+    var lines = block.split(/\r?\n/);
+    var hasZhSub = /^###\s+中文/m.test(block);
+    var hasEnSub = /^###\s+English\b/im.test(block);
+    var useLangSub = (lang === 'en' && hasEnSub) || (lang === 'zh' && hasZhSub);
+    var inTarget = !useLangSub;
+    var picked = [];
+    var limit = lang === 'en' ? 56 : 44;
+
+    for (var i = 0; i < lines.length && picked.length < 3; i++) {
+      var rawLine = lines[i];
+      if (useLangSub) {
+        if (/^###\s+/.test(rawLine)) {
+          if (lang === 'en' && /^###\s+English\b/i.test(rawLine)) { inTarget = true; continue; }
+          if (lang === 'zh' && /^###\s+中文/.test(rawLine)) { inTarget = true; continue; }
+          if (inTarget) break;
+          continue;
+        }
+        if (!inTarget) continue;
+      }
+      if (!/^\s*-\s+/.test(rawLine) || /^\s{2,}-\s+/.test(rawLine)) continue;
+      var text = rawLine.replace(/^\s*-\s+/, '').replace(/\*\*/g, '').replace(/\x60([^\x60]*)\x60/g, '$1').replace(/[：:]$/, '').trim();
+      if (text) picked.push(clip(text, limit));
+    }
+    return picked.join(lang === 'en' ? '; ' : '；');
+  }
+
+  function extractChangelogLatest(markdown, lang) {
     if (typeof markdown !== 'string' || !markdown.trim()) return null;
     var match = markdown.match(/^##\s+\[([vV]?\d+\.\d+\.\d+)\]/m);
     if (!match || !match[1]) return null;
@@ -4624,14 +5635,11 @@
     var rest = markdown.slice(startIdx);
     var nextSec = rest.search(/^##\s+\[/m);
     var block = nextSec >= 0 ? rest.slice(0, nextSec) : rest;
-    var lines = block.split(/\r?\n/);
-    var picked = [];
-    for (var i = 0; i < lines.length && picked.length < 3; i++) {
-      var rawLine = lines[i];
-      if (!/^\s*-\s+/.test(rawLine) || /^\s{2,}-\s+/.test(rawLine)) continue;
-      var text = rawLine.replace(/^\s*-\s+/, '').replace(/\*\*/g, '').replace(/\x60([^\x60]*)\x60/g, '$1').replace(/：$/, '').trim();
-      if (text) picked.push(clip(text, 44));
-    }
+
+    var targetLang = (lang === 'zh' || lang === 'en') ? lang : curLang();
+    var summaryZh = extractChangelogBullets(block, 'zh');
+    var summaryEn = extractChangelogBullets(block, 'en');
+    var summary = targetLang === 'en' ? (summaryEn || summaryZh) : (summaryZh || summaryEn);
 
     var zipUrl = GITHUB_DOWNLOAD_PREFIX + tag + '/BlueTodo-Monitor-' + tag + '.zip';
     if (!isSafeReleaseZipUrl(zipUrl)) zipUrl = '';
@@ -4640,7 +5648,9 @@
       tag: tag,
       version: cleanVer,
       zipUrl: zipUrl,
-      summary: picked.join('；')
+      summary: summary,
+      summaryZh: summaryZh,
+      summaryEn: summaryEn
     };
   }
 
@@ -4648,13 +5658,13 @@
     if (!els.settingsBtn) return;
     var hasNew = !!(updateResult && updateResult.status === 'available');
     els.settingsBtn.classList.toggle('has-update', hasNew);
-    els.settingsBtn.title = hasNew ? ('设置（发现新版本 ' + updateResult.tag + '）') : '设置';
+    els.settingsBtn.title = hasNew ? t('setUpdBadgeTip', { tag: updateResult.tag }) : t('settingsTitle');
   }
 
   function copyPlainText(text, successMsg) {
     if (!text) return;
-    var done = function () { showToast(successMsg || '已复制链接'); };
-    var fail = function () { showToast('复制失败，请手动访问 GitHub Releases'); };
+    var done = function () { showToast(successMsg || t('setUpdCopied')); };
+    var fail = function () { showToast(t('setUpdCopyFail')); };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(done, function () {
         if (legacyCopy(text)) done(); else fail();
@@ -4668,7 +5678,7 @@
 
   function triggerZipDownload(url) {
     if (!isSafeReleaseZipUrl(url)) {
-      showToast('下载链接校验未通过，请复制链接在浏览器打开');
+      showToast(t('setUpdUnsafeUrl'));
       return;
     }
     if (els.downloadFrame) {
@@ -4677,7 +5687,7 @@
         if (els.downloadFrame) els.downloadFrame.src = url;
       }, 20);
     }
-    showToast('已开始从 GitHub 下载 · 若较慢可点「复制下载链接」用浏览器下载');
+    showToast(t('setUpdDlStarted'));
   }
 
   function maybeScheduleBootUpdateCheck() {
@@ -4692,7 +5702,7 @@
   function checkForUpdates(manual) {
     if (updateChecking) return;
     if (typeof XMLHttpRequest === 'undefined') {
-      if (manual) showToast('当前环境不支持联网检测');
+      if (manual) showToast(t('setUpdErrNoXhr'));
       return;
     }
     updateChecking = true;
@@ -4706,13 +5716,15 @@
           tag: info.tag,
           latestVersion: info.version,
           zipUrl: info.zipUrl,
-          summary: info.summary
+          summary: info.summary,
+          summaryZh: info.summaryZh,
+          summaryEn: info.summaryEn
         };
         syncSettingsUpdateBadge();
         if (manual) {
-          showToast('发现新版本 ' + info.tag + ' · 点击卡片下方即可下载');
+          showToast(t('setUpdFoundToast', { tag: info.tag }));
         } else if (!onboardingOpen && !settingsOpen && !compactMode) {
-          showToast('发现新版本 ' + info.tag, '去更新', function () {
+          showToast(t('setUpdBannerToast', { tag: info.tag }), t('setUpdGo'), function () {
             openSettings();
             if (updateResult && updateResult.zipUrl) {
               triggerZipDownload(updateResult.zipUrl);
@@ -4726,7 +5738,7 @@
         };
         syncSettingsUpdateBadge();
         if (manual) {
-          showToast('当前已是最新版本 (v' + APP_VERSION + ')');
+          showToast(t('setUpdLatestToast', { ver: APP_VERSION }));
         }
       }
       if (settingsOpen && !isSettingsEditingActive()) {
@@ -4734,16 +5746,17 @@
       }
     }
 
-    function failAll(msg) {
+    function failAll(errKey) {
       updateChecking = false;
-      updateResult = { status: 'error', errorMsg: msg };
+      var msg = t(errKey);
+      updateResult = { status: 'error', errorKey: errKey, errorMsg: msg };
       if (settingsOpen && !isSettingsEditingActive()) renderSettings();
-      if (manual) showToast(msg);
+      if (manual) showToast(t(errKey));
     }
 
     function tryEndpoint(index) {
       if (index >= CHANGELOG_URLS.length) {
-        failAll('连接更新源超时，请检查网络或复制链接查看');
+        failAll('setUpdErrTimeout');
         return;
       }
       var url = CHANGELOG_URLS[index];
@@ -4788,34 +5801,38 @@
     var autoOn = state.autoCheckUpdate !== false;
     var statusHtml = '';
     if (updateChecking) {
-      statusHtml = '<div class="set-note upd-status">正在向 GitHub 检查最新版本…</div>';
+      statusHtml = '<div class="set-note upd-status">' + esc(t('setUpdCheckingNote')) + '</div>';
     } else if (updateResult && updateResult.status === 'available') {
+      var updSummary = isEn()
+        ? (updateResult.summaryEn || updateResult.summary || '')
+        : (updateResult.summaryZh || updateResult.summary || '');
       statusHtml = '<div class="upd-box is-new">' +
-        '<div class="upd-box-title">🎉 发现新版本 <b>' + esc(updateResult.tag) + '</b></div>' +
-        (updateResult.summary ? '<div class="upd-box-desc">' + esc(updateResult.summary) + '</div>' : '') +
+        '<div class="upd-box-title">' + t('setUpdFound', { tag: esc(updateResult.tag) }) + '</div>' +
+        (updSummary ? '<div class="upd-box-desc">' + esc(updSummary) + '</div>' : '') +
         '<div class="upd-actions">' +
-          (updateResult.zipUrl ? '<button class="set-btn primary" id="downloadUpdateBtn">直接下载新版 (.zip)</button>' : '') +
-          '<button class="set-btn" id="copyUpdateUrlBtn">复制下载链接</button>' +
+          (updateResult.zipUrl ? '<button class="set-btn primary" id="downloadUpdateBtn">' + esc(t('setUpdDlBtn')) + '</button>' : '') +
+          '<button class="set-btn" id="copyUpdateUrlBtn">' + esc(t('setUpdCopyBtn')) + '</button>' +
         '</div>' +
-        '<div class="upd-tip">下载后关闭软件，解压覆盖程序目录即可（本地 todos.json 数据不会丢失）。</div>' +
+        '<div class="upd-tip">' + esc(t('setUpdTip')) + '</div>' +
       '</div>';
     } else if (updateResult && updateResult.status === 'latest') {
-      statusHtml = '<div class="set-note upd-status is-ok">当前已是最新版本（v' + esc(APP_VERSION) + '）。</div>';
+      statusHtml = '<div class="set-note upd-status is-ok">' + esc(t('setUpdLatest', { ver: APP_VERSION })) + '</div>';
     } else if (updateResult && updateResult.status === 'error') {
+      var errText = updateResult.errorKey ? t(updateResult.errorKey) : (updateResult.errorMsg || t('setUpdErrFail'));
       statusHtml = '<div class="upd-box is-err">' +
-        '<div class="upd-box-desc">' + esc(updateResult.errorMsg || '检查更新失败') + '</div>' +
-        '<div class="upd-actions"><button class="set-btn" id="copyUpdateUrlBtn">复制 GitHub 下载页链接</button></div>' +
+        '<div class="upd-box-desc">' + esc(errText) + '</div>' +
+        '<div class="upd-actions"><button class="set-btn" id="copyUpdateUrlBtn">' + esc(t('setUpdCopyPageBtn')) + '</button></div>' +
       '</div>';
     }
 
     return '<div class="set-card update-card">' +
       '<div class="set-row">' +
-        '<div class="set-label"><b>版本与更新</b><span>当前版本 v' + esc(APP_VERSION) + ' · 从 GitHub 检测并下载更新包</span></div>' +
-        '<button class="set-btn" id="checkUpdateBtn"' + (updateChecking ? ' disabled' : '') + '>' + (updateChecking ? '检查中…' : '检查更新') + '</button>' +
+        '<div class="set-label"><b>' + esc(t('setUpdTitle')) + '</b><span>' + esc(t('setUpdDesc', { ver: APP_VERSION })) + '</span></div>' +
+        '<button class="set-btn" id="checkUpdateBtn"' + (updateChecking ? ' disabled' : '') + '>' + esc(updateChecking ? t('setUpdChecking') : t('setUpdBtn')) + '</button>' +
       '</div>' +
       '<div class="set-row upd-auto-row">' +
-        '<div class="set-label"><span>启动时自动检测新版本（关闭后完全不联网）</span></div>' +
-        '<button class="switch' + (autoOn ? ' on' : '') + '" id="autoUpdateSwitch" role="switch" aria-checked="' + (autoOn ? 'true' : 'false') + '" title="' + (autoOn ? '关闭启动自动检测' : '开启启动自动检测') + '"></button>' +
+        '<div class="set-label"><span>' + esc(t('setUpdAutoLabel')) + '</span></div>' +
+        '<button class="switch' + (autoOn ? ' on' : '') + '" id="autoUpdateSwitch" role="switch" aria-checked="' + (autoOn ? 'true' : 'false') + '" title="' + esc(autoOn ? t('setUpdAutoOnTip') : t('setUpdAutoOffTip')) + '"></button>' +
       '</div>' +
       statusHtml +
     '</div>';

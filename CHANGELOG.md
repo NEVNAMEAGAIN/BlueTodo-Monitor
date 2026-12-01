@@ -1,6 +1,21 @@
-# 更新日志 (CHANGELOG)
+# 更新日志 / Changelog
 
-本项目基于原版 **BlueTodo 1.3.5**（原作者：andrew，已获授权开源）进行二次增量开发。以下按版本号从新到旧记录各发布版本的变更明细。
+本项目基于原版 **BlueTodo 1.3.5**（原作者：andrew，已获授权开源）进行二次增量开发。以下按版本号从新到旧记录各发布版本的变更明细。  
+Built incrementally on top of the original **BlueTodo 1.3.5** (by andrew, open-sourced with author permission).
+
+---
+
+## [v1.6.0] - 2026-12-01
+
+### 中文
+- **全界面中英双语 + 实时切换**：涵盖主面板、监控区、预设模板、月/周回顾总结导出、设置面板、3 步新手教程与全部提示气泡，切换语言即时生效。
+- **自动系统语言识别与老用户无损兼容**：首次安装按系统语言自动选择中文或英文；从 `v1.4.x` / `v1.5.x` 升级的现有数据默认保持中文，并在切换语言时自动同步未自定义的默认标签与标题。
+- **引导页一键快切 + 双语更新摘要**：3 步新手教程右上角新增 `中文 / EN` 快捷切换按钮；「版本与更新」按当前界面语言自动提取对应语种的更新日志要点。
+
+### English
+- **Full Bilingual UI (EN / ZH) & Live Switching**: Complete translations across the task panel, daily goals, day trackers, preset templates, Calendar/Weekly/Monthly History exports, Settings, 3-step tutorial, and all toasts.
+- **Smart Auto-Detection & Legacy Upgrade Safety**: Fresh installs match your OS language (`navigator.language`), while upgrades from v1.4.x / v1.5.x preserve Chinese by default; unmodified default tags & titles sync automatically without touching custom entries.
+- **Quick Onboarding Toggle & Localized Release Notes**: Added a `中文 / EN` toggle directly in the onboarding header, plus language-aware GitHub changelog summary extraction in Settings.
 
 ---
 
