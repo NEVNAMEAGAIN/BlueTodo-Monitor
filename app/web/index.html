@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: https://bluetodo.data; style-src 'self' 'unsafe-inline'; script-src 'self';">
+<title>BlueTodo</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app" class="locked">
+  <header class="titlebar" id="titlebar">
+    <div class="applogo" aria-hidden="true">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none"><path d="M20 6.5L9.5 17 4 11.5" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="apptitle">
+      <h1>待办清单</h1>
+      <p id="subtitle">今天</p>
+    </div>
+    <div class="winbtns">
+      <button class="iconbtn" id="compactBtn" title="收起为横栏">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="iconbtn" id="historyBtn" title="按时间回顾：月历 / 月总结">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M8 3.2v3.6M16 3.2v3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M8 13h3M8 16.5h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="iconbtn pin active" id="pinBtn" title="窗口置顶">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M14.5 2.5l7 7-2.8.6-3.3 3.3.4 3.3-2.1 2.1-4.8-4.8-3.7 3.7-1.4-1.4 3.7-3.7L3 8.8l2.1-2.1 3.3.4 3.3-3.3.7-2.8z"/></svg>
+      </button>
+      <button class="lockbtn ghost" id="lockBtn" title="解锁编辑 (Ctrl+Alt+L)"></button>
+      <button class="iconbtn" id="minBtn" title="最小化到托盘">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+      <button class="iconbtn close" id="closeBtn" title="退出">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="filterwrap">
+    <div class="filterbar" id="filters"></div>
+    <button class="fchip add" id="manageTagsBtn" data-popover-anchor="tagManager" title="管理标签">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+
+  <div class="addwrap">
+    <div class="addbar" id="addbar">
+      <div class="plus" aria-hidden="true">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      </div>
+      <input id="newTask" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="添加待办，回车保存…" title="也可以直接 Ctrl+V 粘贴图片">
+      <button class="tagpick" id="addTagBtn" data-popover-anchor="addTag" title="选择标签"></button>
+    </div>
+    <div class="add-images" id="addImages"></div>
+  </div>
+
+  <section class="bt-mon-panel" id="monitorsPanel" aria-label="日常输出与项目监控"></section>
+
+  <main class="list" id="list"></main>
+
+  <footer class="footer">
+    <div class="progress">
+      <div class="ptop"><span class="plabel">完成进度</span><span class="pnum" id="pnum">0 / 0</span></div>
+      <div class="bar"><i id="pbar"></i></div>
+    </div>
+    <button class="clear" id="clearDone" title="从待办列表移入回顾，可在回顾中恢复">归档已完成</button>
+    <div class="locknote">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" stroke="#8FA1BA" stroke-width="1.9"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7" stroke="#8FA1BA" stroke-width="1.9"/><circle cx="12" cy="15.3" r="1.25" fill="#8FA1BA"/></svg>
+      <span id="lockNoteText">已锁定 · <b>勾选 / 筛选</b>可用 · <b>Ctrl+Alt+L</b> 解锁</span>
+    </div>
+    <button class="iconbtn footer-settings" id="settingsBtn" title="设置">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 000-3l1.5-1.2-1.7-3-1.8.7a7.5 7.5 0 00-2.6-1.5L14.3 3h-3.5l-.5 2a7.5 7.5 0 00-2.6 1.5l-1.8-.7-1.7 3 1.5 1.2a7.6 7.6 0 000 3l-1.5 1.2 1.7 3 1.8-.7a7.5 7.5 0 002.6 1.5l.5 2h3.5l.5-2a7.5 7.5 0 002.6-1.5l1.8.7 1.7-3-1.5-1.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </footer>
+
+  <div class="compactbar" id="compactBar">
+    <div class="cb-left">
+      <div class="cb-logo">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M20 6.5L9.5 17 4 11.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="cb-counts">
+        <span class="cb-item"><b id="cbTodo">0</b><span>未完成</span></span>
+        <span class="cb-sep"></span>
+        <span class="cb-item done"><b id="cbDone">0</b><span>已完成</span></span>
+      </div>
+    </div>
+    <button class="cb-expand" id="cbExpand" title="展开待办">
+      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M6 15l6-6 6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>展开</span>
+    </button>
+  </div>
+
+  <section class="settings" id="settings" aria-hidden="true">
+    <header class="hist-head">
+      <button class="iconbtn" id="settingsBack" title="返回待办">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="hist-title">
+        <h2>设置</h2>
+        <p>外观与回顾选项</p>
+      </div>
+      <button class="iconbtn" id="settingsClose" title="关闭设置">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+    <div class="settings-body" id="settingsBody"></div>
+  </section>
+
+  <section class="history" id="history" aria-hidden="true">
+    <header class="hist-head">
+      <button class="iconbtn" id="histBack" title="返回待办">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="hist-title">
+        <h2>回顾</h2>
+        <p id="histSub">按时间查看每天填写过的待办</p>
+      </div>
+      <button class="iconbtn" id="histClose" title="关闭回顾">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </header>
+
+    <div class="hist-month">
+      <button class="monthbtn" id="histPrev" title="上个月">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M15 5l-7 7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="monthlabel" id="histMonthLabel">2026 年 11 月</div>
+      <button class="monthbtn" id="histNext" title="下个月">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M9 5l7 7-7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="todaybtn" id="histToday">本月</button>
+    </div>
+
+    <div class="hist-tabs" id="histTabs">
+      <button data-htab="calendar" class="on">月历</button>
+      <button data-htab="summary">月度总结</button>
+    </div>
+
+    <div class="hist-body" id="histBody"></div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+  <div class="popover" id="popover"></div>
+  <div class="image-viewer" id="imageViewer" aria-hidden="true">
+    <button class="image-viewer-close" id="imageViewerClose" title="关闭图片">×</button>
+    <img id="imageViewerImg" alt="图片预览">
+  </div>
+  <div class="confirm" id="confirmDelete" aria-hidden="true">
+    <div class="confirm-card">
+      <b>删除这张图片？</b>
+      <p>删除后不能撤销，图片原文件也会一起删掉。</p>
+      <div class="confirm-actions">
+        <button class="confirm-btn" id="confirmCancel">取消</button>
+        <button class="confirm-btn danger" id="confirmOk">删除</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
