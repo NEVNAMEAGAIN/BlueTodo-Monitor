@@ -4669,12 +4669,12 @@
 
       if (!trk.collapsed) {
         html += '<div class="bt-mon-sec-content">';
-        if (activeTrackers.length === 0 && (!monTrkEditor || monTrkEditor.mode !== 'add')) {
+        if (activeTrackers.length === 0 && (!monTrkEditor || monTrkEditor.modeForm !== 'add')) {
           html += '<div class="bt-mon-empty">' + esc(state.locked ? t('monTrkEmptyLocked') : t('monTrkEmptyUnlocked')) + '</div>';
         }
         html += '<div class="bt-mon-trk-list">';
         activeTrackers.forEach(function (item) {
-          if (!state.locked && monTrkEditor && monTrkEditor.mode === 'edit' && monTrkEditor.id === item.id) {
+          if (!state.locked && monTrkEditor && monTrkEditor.modeForm === 'edit' && monTrkEditor.id === item.id) {
             html += renderTrackerEditorForm(monTrkEditor);
             return;
           }
@@ -4705,7 +4705,7 @@
         });
         html += '</div>';
 
-        if (!state.locked && monTrkEditor && monTrkEditor.mode === 'add') {
+        if (!state.locked && monTrkEditor && monTrkEditor.modeForm === 'add') {
           html += renderTrackerEditorForm(monTrkEditor);
         }
 
