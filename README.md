@@ -3,12 +3,20 @@
 > A lightweight, offline-first Windows floating desktop todo widget (WinForms + WebView2) enhanced with **Customizable Daily/Periodic Goals**, **Day Count-Up & Countdown Trackers**, **Scheduled Auto-Archiving**, and a **3-Step Onboarding Guide**. Zero cloud dependency, lock-safe quick counting, and instant compact bar mode.
 
 <p align="center">
-  <img src="docs/preview-main.png" alt="BlueTodo Monitor v1.5.0 主面板预览" width="380" />
+  <img src="docs/banner.png" alt="BlueTodo Monitor 宣传封面" width="100%" />
 </p>
 
 <p align="center">
   <img src="docs/preview-compact.png" alt="BlueTodo Monitor v1.5.0 横栏收起模式预览" width="380" />
 </p>
+
+<details>
+  <summary align="center">点击展开查看主界面 1:1 高清大图</summary>
+  <br />
+  <p align="center">
+    <img src="docs/preview-main.png" alt="BlueTodo Monitor v1.5.0 主面板预览" width="380" />
+  </p>
+</details>
 
 ---
 
@@ -83,6 +91,7 @@ BlueTodo/
 │   │   └── app.js                        # 状态持久化、跨期/自动归档与交互逻辑
 │   └── 使用说明.txt
 ├── docs/
+│   ├── banner.png                        # 仓库顶部 16:9 宣传横幅封面
 │   ├── preview-main.png                  # 主面板 2x 高清预览图
 │   └── preview-compact.png               # 横栏模式 2x 高清预览图
 ├── CHANGELOG.md
