@@ -56,7 +56,7 @@
     <div class="add-images" id="addImages"></div>
   </div>
 
-  <section class="bt-mon-panel" id="monitorsPanel" aria-label="日常输出与项目监控"></section>
+  <section class="bt-mon-panel" id="monitorsPanel" aria-label="日常监控与周期追踪"></section>
 
   <main class="list" id="list"></main>
 
@@ -68,7 +68,7 @@
     <button class="clear" id="clearDone" title="从待办列表移入回顾，可在回顾中恢复">归档已完成</button>
     <div class="locknote">
       <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" stroke="#8FA1BA" stroke-width="1.9"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7" stroke="#8FA1BA" stroke-width="1.9"/><circle cx="12" cy="15.3" r="1.25" fill="#8FA1BA"/></svg>
-      <span id="lockNoteText">已锁定 · <b>勾选 / 筛选</b>可用 · <b>Ctrl+Alt+L</b> 解锁</span>
+      <span id="lockNoteText">已锁定 · <b>勾选 / 计数</b>可用 · <b>Ctrl+Alt+L</b> 解锁</span>
     </div>
     <button class="iconbtn footer-settings" id="settingsBtn" title="设置">
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="3.2" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 000-3l1.5-1.2-1.7-3-1.8.7a7.5 7.5 0 00-2.6-1.5L14.3 3h-3.5l-.5 2a7.5 7.5 0 00-2.6 1.5l-1.8-.7-1.7 3 1.5 1.2a7.6 7.6 0 000 3l-1.5 1.2 1.7 3 1.8-.7a7.5 7.5 0 002.6 1.5l.5 2h3.5l.5-2a7.5 7.5 0 002.6-1.5l1.8.7 1.7-3-1.5-1.2z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -157,6 +157,7 @@
       </div>
     </div>
   </div>
+  <div class="bt-onb-overlay" id="onboardingOverlay" aria-hidden="true"></div>
 </div>
 <script src="app.js"></script>
 </body>

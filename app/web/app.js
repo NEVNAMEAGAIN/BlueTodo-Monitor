@@ -14,9 +14,63 @@
     { id: 'study', name: '学习', color: 'violet' }
   ];
 
-  var DEFAULT_TWITTER_ITEMS = [
-    { id: 'tw_post', label: '发帖数', count: 0, target: 3 },
-    { id: 'tw_reply', label: '评论数', count: 0, target: 5 }
+  var GOAL_CYCLES = ['daily', 'weekly', 'monthly', 'none'];
+  var GOAL_CYCLE_LABELS = {
+    daily: '每日',
+    weekly: '每周',
+    monthly: '每月',
+    none: '不重置'
+  };
+  var GOAL_CYCLE_SHORT = {
+    daily: '日',
+    weekly: '周',
+    monthly: '月',
+    none: '总'
+  };
+
+  var MONITOR_TEMPLATES = [
+    {
+      id: 'creator',
+      name: '自媒体日更',
+      desc: '内容输出、互动与账号成长周期',
+      goals: [
+        { label: '发帖输出', category: '社媒', color: 'blue', unit: '条', step: 1, target: 3, cycle: 'daily' },
+        { label: '互动回复', category: '社媒', color: 'teal', unit: '条', step: 1, target: 5, cycle: 'daily' },
+        { label: '深度长文', category: '内容', color: 'violet', unit: '篇', step: 1, target: 2, cycle: 'weekly' }
+      ],
+      trackers: [
+        { name: '账号日更挑战', category: '自媒体', color: 'blue', mode: 'up', offsetDays: 0 },
+        { name: '月度涨粉冲刺', category: '目标', color: 'amber', mode: 'down', offsetDays: 30 }
+      ]
+    },
+    {
+      id: 'indie',
+      name: '独立开发',
+      desc: '编码投入、提交节奏与上线倒计时',
+      goals: [
+        { label: '核心开发', category: '编码', color: 'blue', unit: '小时', step: 1, target: 4, cycle: 'daily' },
+        { label: '提交 / 修复', category: '交付', color: 'teal', unit: '次', step: 1, target: 3, cycle: 'daily' },
+        { label: '开发日志宣发', category: '增长', color: 'amber', unit: '篇', step: 1, target: 3, cycle: 'weekly' }
+      ],
+      trackers: [
+        { name: '当前版本开发', category: '产品', color: 'blue', mode: 'up', offsetDays: 0 },
+        { name: '公开上线倒计时', category: '里程碑', color: 'rose', mode: 'down', offsetDays: 14 }
+      ]
+    },
+    {
+      id: 'health',
+      name: '学习与健康',
+      desc: '阅读专注、饮水习惯与运动体能',
+      goals: [
+        { label: '专注阅读', category: '学习', color: 'violet', unit: '分钟', step: 15, target: 30, cycle: 'daily' },
+        { label: '喝水打卡', category: '健康', color: 'teal', unit: '杯', step: 1, target: 8, cycle: 'daily' },
+        { label: '有氧 / 力量训练', category: '运动', color: 'rose', unit: '次', step: 1, target: 3, cycle: 'weekly' }
+      ],
+      trackers: [
+        { name: '早睡规律作息', category: '习惯', color: 'teal', mode: 'up', offsetDays: 0 },
+        { name: '阶段体能检测', category: '运动', color: 'amber', mode: 'down', offsetDays: 30 }
+      ]
+    }
   ];
 
   var ICONS = {
@@ -25,6 +79,7 @@
     chev: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chevMini: '<svg class="chev-mini" width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pencil: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M4 20h4L19 9l-4-4L4 16v4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 6.5l4 4" stroke="currentColor" stroke-width="1.8"/></svg>',
+    archive: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="4.5" width="17" height="4" rx="1.2" stroke="currentColor" stroke-width="1.8"/><path d="M5 8.5v9.5a2 2 0 002 2h10a2 2 0 002-2V8.5M10 12.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     trash: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M9 7V5.5A1.5 1.5 0 0110.5 4h3A1.5 1.5 0 0115 5.5V7m-8 0l.8 12.1a1.5 1.5 0 001.5 1.4h5.4a1.5 1.5 0 001.5-1.4L17 7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     sublist: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
     subadd: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M4 7h9M4 12h7M4 17h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17 12v7M13.5 15.5h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
@@ -62,8 +117,11 @@
   var suppressThumbClickUntil = 0;
   var pendingDeleteImage = null;
   var confirmOpen = false;
-  var monTwEditor = null;
-  var monPrjEditor = null;
+  var monGoalEditor = null;
+  var monTrkEditor = null;
+  var monTitleEditor = null;
+  var onboardingOpen = false;
+  var onboardingStep = 0;
   var rolloverTimer = null;
   var lastObservedDate = '';
 
@@ -204,8 +262,10 @@
       weekReview: false,
       closeAction: 'tray',
       monitorsCollapsed: false,
-      twitterMonitor: defaultTwitterMonitor(),
-      projectMonitor: defaultProjectMonitor()
+      onboardingDone: false,
+      goalMonitor: defaultGoalMonitor(),
+      trackerMonitor: defaultTrackerMonitor(),
+      autoArchive: defaultAutoArchive()
     };
   }
 
@@ -292,8 +352,14 @@
     out.weekReview = input.weekReview === true;
     out.closeAction = input.closeAction === 'exit' ? 'exit' : 'tray';
     out.monitorsCollapsed = input.monitorsCollapsed === true;
-    out.twitterMonitor = normalizeTwitterMonitor(input.twitterMonitor);
-    out.projectMonitor = normalizeProjectMonitor(input.projectMonitor);
+    out.onboardingDone = input.onboardingDone === true;
+    out.goalMonitor = input.goalMonitor && typeof input.goalMonitor === 'object'
+      ? normalizeGoalMonitor(input.goalMonitor)
+      : migrateTwitterMonitor(input.twitterMonitor);
+    out.trackerMonitor = input.trackerMonitor && typeof input.trackerMonitor === 'object'
+      ? normalizeTrackerMonitor(input.trackerMonitor)
+      : migrateProjectMonitor(input.projectMonitor);
+    out.autoArchive = normalizeAutoArchive(input.autoArchive);
     return out;
   }
 
@@ -379,6 +445,7 @@
     els.confirmDelete = $('confirmDelete');
     els.confirmCancel = $('confirmCancel');
     els.confirmOk = $('confirmOk');
+    els.onboardingOverlay = $('onboardingOverlay');
 
     bindEvents();
     lastObservedDate = todayIso();
@@ -394,6 +461,7 @@
       loadFromLocal();
       resetExpanded();
       renderAll();
+      maybeOpenOnboarding();
     }
   }
 
@@ -401,7 +469,7 @@
     if (DEMO) {
       state = normalize(demoData());
       state.locked = params.get('locked') === '1';
-      syncDailyRollover();
+      syncGoalRollover();
       lastObservedDate = todayIso();
       return;
     }
@@ -409,8 +477,13 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) state = normalize(JSON.parse(raw));
     } catch (err) { }
-    if (syncDailyRollover()) {
+    var goalRolled = syncGoalRollover();
+    var aaRes = syncAutoArchive();
+    if (goalRolled || aaRes.changed) {
       save();
+    }
+    if (aaRes.count > 0) {
+      notifyAutoArchiveToast(aaRes);
     }
     lastObservedDate = todayIso();
   }
@@ -426,10 +499,12 @@
         try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
       }
       state = normalize(parsed);
-      var rolledFromHost = syncDailyRollover();
+      var rolledFromHost = syncGoalRollover();
+      var aaRes = syncAutoArchive();
       lastObservedDate = todayIso();
-      monTwEditor = null;
-      monPrjEditor = null;
+      monGoalEditor = null;
+      monTrkEditor = null;
+      monTitleEditor = null;
       closeImageViewer();
       closeDeleteConfirm();
       pendingNewImages = [];
@@ -440,11 +515,15 @@
       addingSubFor = null;
       closePopover();
       renderAll();
+      if (aaRes.count > 0) {
+        notifyAutoArchiveToast(aaRes);
+      }
       var needSchemaInit = (parsed === null) ||
-        (parsed && typeof parsed === 'object' && (!parsed.twitterMonitor || !parsed.projectMonitor));
-      if (rolledFromHost || needSchemaInit) {
+        (parsed && typeof parsed === 'object' && (!parsed.goalMonitor || !parsed.trackerMonitor || !parsed.autoArchive));
+      if (rolledFromHost || aaRes.changed || needSchemaInit) {
         save();
       }
+      maybeOpenOnboarding();
     } else if (message.indexOf('topmost:') === 0) {
       topmost = message.slice(8) === '1';
       renderPin();
@@ -675,6 +754,7 @@
     $('settingsBack').addEventListener('click', closeSettings);
     $('settingsClose').addEventListener('click', closeSettings);
     els.settingsBody.addEventListener('click', onSettingsClick);
+    els.settingsBody.addEventListener('change', onSettingsChange);
 
     els.pinBtn.addEventListener('click', function () {
       topmost = !topmost;
@@ -819,7 +899,12 @@
     if (els.monitorsPanel) {
       els.monitorsPanel.addEventListener('click', onMonitorsClick);
       els.monitorsPanel.addEventListener('input', onMonitorsInput);
+      els.monitorsPanel.addEventListener('change', onMonitorsInput);
       els.monitorsPanel.addEventListener('keydown', onMonitorsKeyDown);
+    }
+
+    if (els.onboardingOverlay) {
+      els.onboardingOverlay.addEventListener('click', onOnboardingClick);
     }
 
     document.addEventListener('keydown', onDocumentKeyDown);
@@ -841,6 +926,10 @@
       closeImageViewer();
       return;
     }
+    if (event.key === 'Escape' && onboardingOpen) {
+      skipOnboarding();
+      return;
+    }
     if (event.key === 'Escape' && settingsOpen) {
       closeSettings();
       return;
@@ -854,7 +943,7 @@
       toggleLock();
       return;
     }
-    if (settingsOpen || historyOpen || compactMode) return;
+    if (onboardingOpen || settingsOpen || historyOpen || compactMode) return;
     if (ctrl && !event.altKey && event.key.toLowerCase() === 'n') {
       if (!state.locked) {
         event.preventDefault();
@@ -864,7 +953,13 @@
     }
     if (event.key === 'Escape') {
       if (isPopoverOpen()) { closePopover(); return; }
-      if (monTwEditor || monPrjEditor) { monTwEditor = null; monPrjEditor = null; renderMonitors(); return; }
+      if (monGoalEditor || monTrkEditor || monTitleEditor) {
+        monGoalEditor = null;
+        monTrkEditor = null;
+        monTitleEditor = null;
+        renderMonitors();
+        return;
+      }
       if (editor) { editor = null; renderList(); return; }
       if (editingSub) { editingSub = null; renderList(); return; }
       if (addingSubFor) { addingSubFor = null; renderList(); return; }
@@ -910,6 +1005,9 @@
         break;
       case 'edit':
         openEditor(taskId);
+        break;
+      case 'archive':
+        archiveTask(taskId);
         break;
       case 'delete':
         deleteTask(taskId);
@@ -1047,6 +1145,7 @@
     if (compactMode) renderCompact();
     if (historyOpen) renderHistory();
     if (settingsOpen) renderSettings();
+    if (onboardingOpen) renderOnboarding();
   }
 
   function applyFontLevel() {
@@ -1083,8 +1182,10 @@
     if (compactMode) return;
     closePopover();
     closeSettings();
-    monTwEditor = null;
-    monPrjEditor = null;
+    if (onboardingOpen) closeOnboarding(false);
+    monGoalEditor = null;
+    monTrkEditor = null;
+    monTitleEditor = null;
     editor = null;
     editingSub = null;
     addingSubFor = null;
@@ -1152,7 +1253,20 @@
       ? '<div class="set-note pending">新位置已记录：<span class="set-path">' + esc(dataDirPending) + '</span><br>重启后生效（若 × 是最小化到托盘，请从托盘菜单退出后重新打开）。请先把旧数据文件夹里的 <b>todos.json</b> 和 <b>images</b> 文件夹复制到新位置。</div>'
       : '<div class="set-note">图片保存在数据文件夹的 <b>images</b> 子文件夹；换位置后请手动迁移 todos.json 和 images。</div>';
 
+    var aa = state.autoArchive || defaultAutoArchive();
+    var dayOpts = '';
+    for (var dNum = 1; dNum <= 31; dNum++) {
+      dayOpts += '<option value="' + dNum + '"' + (aa.day === dNum ? ' selected' : '') + '>' + dNum + ' 日</option>';
+    }
+    var nextArchiveText = nextAutoArchiveLabel(aa, new Date());
+
     els.settingsBody.innerHTML =
+      '<div class="set-card onboarding-card">' +
+      '<div class="set-row">' +
+      '<div class="set-label"><b>新手使用教程</b><span>30 秒看懂核心功能</span></div>' +
+      '<button class="set-btn" id="replayOnboardingBtn">重新查看</button>' +
+      '</div>' +
+      '</div>' +
       '<div class="set-card font-card">' +
       '<div class="set-row">' +
       '<div class="set-label"><b>字体大小</b><span>调整待办、回顾和设置里的文字大小；「视障人士」约放大到 2 倍</span></div>' +
@@ -1172,6 +1286,20 @@
       '</div>' +
       '<div class="set-note">默认关闭。打开后，「回顾」顶部才会出现「周总结」；不需要时关掉即可，不影响月历和月总结。</div>' +
       '</div>' +
+      '<div class="set-card auto-archive-card">' +
+      '<div class="set-row">' +
+      '<div class="set-label"><b>自动归档</b><span>每月按设定时间自动将已完成待办移入「回顾」（锁定态照常执行）</span></div>' +
+      '<button class="switch' + (aa.enabled ? ' on' : '') + '" id="autoArchiveSwitch" role="switch" aria-checked="' + (aa.enabled ? 'true' : 'false') + '" title="' + (aa.enabled ? '关闭自动归档' : '开启自动归档') + '"></button>' +
+      '</div>' +
+      '<div class="aa-controls">' +
+      '<label class="aa-field"><span>每月</span><select class="aa-select" id="autoArchiveDay"' + (!aa.enabled ? ' disabled' : '') + '>' + dayOpts + '</select></label>' +
+      '<label class="aa-field"><span>时间</span><input class="aa-time" id="autoArchiveTime" type="time" value="' + esc(aa.time) + '"' + (!aa.enabled ? ' disabled' : '') + '></label>' +
+      '</div>' +
+      '<div class="set-note aa-next">下次自动归档：<b>' + esc(nextArchiveText) + '</b><br>若当月天数少于所选日期，将按当月最后一天触发。</div>' +
+      '<div class="set-actions">' +
+      '<button class="set-btn" id="archiveNowBtn">立即归档已完成</button>' +
+      '</div>' +
+      '</div>' +
       '<div class="set-card data-card">' +
       '<div class="set-row"><div class="set-label"><b>数据存储位置</b><span class="set-path">' + currentPath + '</span></div></div>' +
       '<div class="set-actions">' +
@@ -1181,7 +1309,7 @@
       '</div>' +
       pendingHtml +
       '</div>' +
-      '<div class="set-version">BlueTodo 1.3.5 · 本地存储 · 不联网</div>';
+      '<div class="set-version">BlueTodo 1.5.0 · 本地存储 · 不联网</div>';
   }
 
   function onSettingsClick(event) {
@@ -1202,12 +1330,31 @@
       renderSettings();
       return;
     }
+    if (event.target.closest('#replayOnboardingBtn')) {
+      closeSettings();
+      openOnboarding(0);
+      return;
+    }
     if (event.target.closest('#weekSwitch')) {
       state.weekReview = !state.weekReview;
       if (!state.weekReview && histTab === 'week') histTab = 'calendar';
       save();
       renderSettings();
       if (historyOpen) renderHistory();
+      return;
+    }
+    if (event.target.closest('#autoArchiveSwitch')) {
+      var aa = state.autoArchive || (state.autoArchive = defaultAutoArchive());
+      aa.enabled = !aa.enabled;
+      if (aa.enabled) {
+        aa.lastCycle = baselineLastCycle(aa.day, aa.time, new Date());
+      }
+      save();
+      renderSettings();
+      return;
+    }
+    if (event.target.closest('#archiveNowBtn')) {
+      archiveCompleted();
       return;
     }
     if (event.target.closest('#openDataDir')) {
@@ -1228,6 +1375,36 @@
     }
   }
 
+  function onSettingsChange(event) {
+    var target = event.target;
+    if (!target) return;
+    var aa = state.autoArchive || (state.autoArchive = defaultAutoArchive());
+    if (target.id === 'autoArchiveDay') {
+      var dayNum = parseInt(target.value, 10);
+      if (isNaN(dayNum) || dayNum < 1 || dayNum > 31) {
+        renderSettings();
+        return;
+      }
+      aa.day = dayNum;
+      aa.lastCycle = baselineLastCycle(aa.day, aa.time, new Date());
+      save();
+      renderSettings();
+      return;
+    }
+    if (target.id === 'autoArchiveTime') {
+      var nextTime = String(target.value || '').trim();
+      if (!isValidTimeHm(nextTime)) {
+        showToast('请选择有效时间 (HH:mm)');
+        renderSettings();
+        return;
+      }
+      aa.time = nextTime;
+      aa.lastCycle = baselineLastCycle(aa.day, aa.time, new Date());
+      save();
+      renderSettings();
+    }
+  }
+
   function renderLock() {
     els.lockBtn.className = 'lockbtn ' + (state.locked ? 'solid' : 'ghost');
     els.lockBtn.innerHTML = ICONS.lock + '<span>' + (state.locked ? '解锁编辑' : '锁定') + '</span>';
@@ -1243,9 +1420,9 @@
       return;
     }
     if (hotkeyLabel) {
-      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 筛选</b>可用 · <b>' + esc(hotkeyLabel) + '</b> 解锁';
+      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 计数</b>可用 · <b>' + esc(hotkeyLabel) + '</b> 解锁';
     } else {
-      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 筛选</b>可用 · 点右上角解锁';
+      els.lockNoteText.innerHTML = '已锁定 · <b>勾选 / 计数</b>可用 · 点右上角解锁';
     }
   }
 
@@ -1513,6 +1690,7 @@
         '<button class="iconbtn" data-act="image" title="添加图片">' + ICONS.image + '</button>' +
         '<button class="iconbtn" data-act="addsub" title="添加步骤">' + ICONS.subadd + '</button>' +
         '<button class="iconbtn" data-act="edit" title="编辑待办">' + ICONS.pencil + '</button>' +
+        '<button class="iconbtn" data-act="archive" title="归档到回顾">' + ICONS.archive + '</button>' +
         '<button class="iconbtn" data-act="delete" title="删除待办">' + ICONS.trash + '</button>' +
         '</div>';
     }
@@ -1575,6 +1753,7 @@
         '<span class="d"></span>' + esc(tag.name) + '</button>';
     }).join('');
     return '<div class="task-editor" data-editor="' + task.id + '">' +
+      '<div class="task-editor-head">编辑待办内容与截止日期</div>' +
       '<input type="text" id="editTitle" maxlength="200" placeholder="待办内容" value="' + esc(editor.title) + '">' +
       '<div class="row"><input type="date" id="editDue" value="' + esc(editor.due || '') + '"><span class="hint">截止日期（可选）</span></div>' +
       (state.tags.length ? '<div class="tag-select">' + tagOptions + '</div>' : '') +
@@ -1708,19 +1887,71 @@
     });
   }
 
+  function clearEditingForArchivedIds(idMap) {
+    if (!idMap) return;
+    if (editor && idMap[editor.taskId]) editor = null;
+    if (editingSub && idMap[editingSub.taskId]) editingSub = null;
+    if (addingSubFor && idMap[addingSubFor]) addingSubFor = null;
+  }
+
+  function archiveTask(id) {
+    if (state.locked) {
+      showToast('请先解锁编辑后再归档');
+      return;
+    }
+    var task = taskById(id);
+    if (!task || task.archived) return;
+    task.archived = true;
+    var map = {};
+    map[id] = true;
+    clearEditingForArchivedIds(map);
+    save();
+    renderAll();
+    showToast('已归档「' + clip(task.title, 12) + '」· 点顶部日历「回顾」可随时恢复', '撤销', function () {
+      var cur = taskById(id);
+      if (cur && cur.archived) {
+        cur.archived = false;
+        save();
+        renderAll();
+      }
+    });
+  }
+
   function archiveCompleted() {
-    if (state.locked) return;
-    var count = 0;
+    if (state.locked) {
+      showToast('请先解锁编辑后再归档');
+      return;
+    }
+    var archivedIds = [];
+    var idMap = {};
     state.tasks.forEach(function (task) {
       if (task.done && !task.archived) {
         task.archived = true;
-        count++;
+        archivedIds.push(task.id);
+        idMap[task.id] = true;
       }
     });
-    if (!count) return;
+    if (!archivedIds.length) {
+      showToast('当前没有已完成的待办');
+      return;
+    }
+    clearEditingForArchivedIds(idMap);
     save();
     renderAll();
-    showToast('已归档 ' + count + ' 条 · 可在「回顾」中查看');
+    showToast('已归档 ' + archivedIds.length + ' 条 · 点顶部日历「回顾」可随时恢复', '撤销', function () {
+      var restored = 0;
+      archivedIds.forEach(function (id) {
+        var cur = taskById(id);
+        if (cur && cur.archived) {
+          cur.archived = false;
+          restored++;
+        }
+      });
+      if (restored > 0) {
+        save();
+        renderAll();
+      }
+    });
   }
 
   function addSub(title) {
@@ -1837,8 +2068,9 @@
 
   function toggleLock() {
     state.locked = !state.locked;
-    monTwEditor = null;
-    monPrjEditor = null;
+    monGoalEditor = null;
+    monTrkEditor = null;
+    monTitleEditor = null;
     editor = null;
     editingSub = null;
     addingSubFor = null;
@@ -2438,6 +2670,11 @@
   }
 
   function onPopoverClick(event) {
+    var tplBtn = event.target.closest('[data-mon-tpl]');
+    if (tplBtn) {
+      applyMonitorTemplate(tplBtn.getAttribute('data-mon-tpl'));
+      return;
+    }
     var pick = event.target.closest('[data-pick-tag]');
     if (pick) {
       var id = pick.getAttribute('data-pick-tag');
@@ -2539,72 +2776,198 @@
     }, 20);
   }
 
-  /* ---------------- monitors: twitter output & project days ---------------- */
+  /* ---------------- monitors: daily goals & cycle trackers ---------------- */
 
-  function defaultTwitterMonitor() {
+  function isValidCycle(cycle) {
+    return GOAL_CYCLES.indexOf(cycle) >= 0;
+  }
+
+  function isValidPeriodKey(cycle, key) {
+    if (typeof key !== 'string') return false;
+    if (cycle === 'daily' || cycle === 'weekly') return isValidIsoDate(key);
+    if (cycle === 'monthly') {
+      if (!/^\d{4}-\d{2}$/.test(key)) return false;
+      var m = parseInt(key.slice(5, 7), 10);
+      return m >= 1 && m <= 12;
+    }
+    return false;
+  }
+
+  function periodKeyForCycle(cycle, dateObj) {
+    var d = dateObj || new Date();
+    if (cycle === 'none') return '';
+    if (cycle === 'monthly') {
+      return d.getFullYear() + '-' + pad2(d.getMonth() + 1);
+    }
+    if (cycle === 'weekly') {
+      var offset = (d.getDay() + 6) % 7;
+      var monday = new Date(d.getFullYear(), d.getMonth(), d.getDate() - offset);
+      return monday.getFullYear() + '-' + pad2(monday.getMonth() + 1) + '-' + pad2(monday.getDate());
+    }
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+  }
+
+  function cycleSortWeight(cycle) {
+    if (cycle === 'daily') return 1;
+    if (cycle === 'weekly') return 2;
+    if (cycle === 'monthly') return 3;
+    return 4;
+  }
+
+  function goalHistorySortKey(entry) {
+    if (!entry) return '';
+    if (entry.cycle === 'monthly' && typeof entry.period === 'string') {
+      return entry.period + '-31';
+    }
+    return String(entry.period || '');
+  }
+
+  function defaultGoalMonitor() {
     return {
+      title: '每日目标',
       collapsed: false,
-      lastDate: todayIso(),
-      items: DEFAULT_TWITTER_ITEMS.map(function (it) {
-        return { id: it.id, label: it.label, count: 0, target: it.target };
-      }),
-      history: {}
+      items: [],
+      history: []
     };
   }
 
-  function defaultProjectMonitor() {
+  function defaultTrackerMonitor() {
     return {
+      title: '天数追踪',
       collapsed: false,
+      archivedCollapsed: true,
       items: []
     };
   }
 
-  function sanitizeTwitterItem(raw) {
+  function sanitizeGoalItem(raw, fallbackPeriod) {
     if (!raw || typeof raw !== 'object' || typeof raw.label !== 'string') return null;
     var label = raw.label.trim().slice(0, 24);
     if (!label) return null;
-    var count = typeof raw.count === 'number' && isFinite(raw.count) ? Math.max(0, Math.floor(raw.count)) : 0;
-    var target = typeof raw.target === 'number' && isFinite(raw.target) ? Math.max(1, Math.min(9999, Math.floor(raw.target))) : 1;
+    var cycle = isValidCycle(raw.cycle) ? raw.cycle : 'daily';
+    var count = typeof raw.count === 'number' && isFinite(raw.count)
+      ? Math.max(0, Math.min(99999, Math.floor(raw.count)))
+      : 0;
+    var target = typeof raw.target === 'number' && isFinite(raw.target)
+      ? Math.max(1, Math.min(99999, Math.floor(raw.target)))
+      : 1;
+    var step = typeof raw.step === 'number' && isFinite(raw.step)
+      ? Math.max(1, Math.min(9999, Math.floor(raw.step)))
+      : 1;
+    var color = COLORS.indexOf(raw.color) >= 0 ? raw.color : 'blue';
+    var category = typeof raw.category === 'string' ? raw.category.trim().slice(0, 16) : '';
+    var unit = typeof raw.unit === 'string' ? raw.unit.trim().slice(0, 8) : '';
+    var lastPeriod = '';
+    if (cycle !== 'none') {
+      if (isValidPeriodKey(cycle, raw.lastPeriod)) {
+        lastPeriod = raw.lastPeriod;
+      } else if (isValidPeriodKey(cycle, fallbackPeriod)) {
+        lastPeriod = fallbackPeriod;
+      } else {
+        lastPeriod = periodKeyForCycle(cycle);
+      }
+    }
     return {
       id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 40) : uid(),
       label: label,
+      category: category,
+      color: color,
+      unit: unit,
+      step: step,
       count: count,
-      target: target
+      target: target,
+      cycle: cycle,
+      lastPeriod: lastPeriod
     };
   }
 
-  function pruneTwitterHistory(historyObj) {
-    var clean = {};
-    if (!historyObj || typeof historyObj !== 'object') return clean;
-    var keys = Object.keys(historyObj).filter(function (k) {
-      return isValidIsoDate(k) && Array.isArray(historyObj[k]);
-    });
-    keys.sort();
-    if (keys.length > 90) {
-      keys = keys.slice(keys.length - 90);
-    }
-    keys.forEach(function (k) {
-      var list = [];
-      historyObj[k].forEach(function (entry) {
-        var sanitized = sanitizeTwitterItem(entry);
-        if (sanitized && list.length < 30) list.push(sanitized);
-      });
-      clean[k] = list;
-    });
-    return clean;
+  function sanitizeGoalHistoryItem(raw, fallbackCycle) {
+    if (!raw || typeof raw !== 'object' || typeof raw.label !== 'string') return null;
+    var label = raw.label.trim().slice(0, 24);
+    if (!label) return null;
+    var cycle = isValidCycle(raw.cycle) ? raw.cycle : (isValidCycle(fallbackCycle) ? fallbackCycle : 'daily');
+    return {
+      id: typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 40) : uid(),
+      label: label,
+      category: typeof raw.category === 'string' ? raw.category.trim().slice(0, 16) : '',
+      color: COLORS.indexOf(raw.color) >= 0 ? raw.color : 'blue',
+      unit: typeof raw.unit === 'string' ? raw.unit.trim().slice(0, 8) : '',
+      step: typeof raw.step === 'number' && isFinite(raw.step) ? Math.max(1, Math.min(9999, Math.floor(raw.step))) : 1,
+      count: typeof raw.count === 'number' && isFinite(raw.count) ? Math.max(0, Math.min(99999, Math.floor(raw.count))) : 0,
+      target: typeof raw.target === 'number' && isFinite(raw.target) ? Math.max(1, Math.min(99999, Math.floor(raw.target))) : 1,
+      cycle: cycle
+    };
   }
 
-  function normalizeTwitterMonitor(raw) {
-    var base = defaultTwitterMonitor();
+  function pruneGoalHistory(historyInput) {
+    var map = {};
+    var order = [];
+
+    function mergeRecord(cycle, period, rawItems) {
+      if (cycle !== 'daily' && cycle !== 'weekly' && cycle !== 'monthly') return;
+      if (!isValidPeriodKey(cycle, period) || !Array.isArray(rawItems)) return;
+      var mapKey = cycle + '|' + period;
+      if (!map[mapKey]) {
+        map[mapKey] = { cycle: cycle, period: period, items: [] };
+        order.push(map[mapKey]);
+      }
+      var bucket = map[mapKey].items;
+      rawItems.forEach(function (rawItem) {
+        if (bucket.length >= 30) return;
+        var item = sanitizeGoalHistoryItem(rawItem, cycle);
+        if (!item) return;
+        var replaced = false;
+        for (var i = 0; i < bucket.length; i++) {
+          if (bucket[i].id === item.id) {
+            bucket[i] = item;
+            replaced = true;
+            break;
+          }
+        }
+        if (!replaced) bucket.push(item);
+      });
+    }
+
+    if (Array.isArray(historyInput)) {
+      historyInput.forEach(function (entry) {
+        if (!entry || typeof entry !== 'object') return;
+        mergeRecord(entry.cycle, entry.period, entry.items);
+      });
+    } else if (historyInput && typeof historyInput === 'object') {
+      Object.keys(historyInput).forEach(function (dateKey) {
+        if (isValidIsoDate(dateKey) && Array.isArray(historyInput[dateKey])) {
+          mergeRecord('daily', dateKey, historyInput[dateKey]);
+        }
+      });
+    }
+
+    order.sort(function (a, b) {
+      var ka = goalHistorySortKey(a);
+      var kb = goalHistorySortKey(b);
+      if (ka < kb) return -1;
+      if (ka > kb) return 1;
+      return cycleSortWeight(a.cycle) - cycleSortWeight(b.cycle);
+    });
+
+    if (order.length > 90) {
+      order = order.slice(order.length - 90);
+    }
+    return order;
+  }
+
+  function normalizeGoalMonitor(raw) {
+    var base = defaultGoalMonitor();
     if (!raw || typeof raw !== 'object') return base;
+    if (typeof raw.title === 'string' && raw.title.trim()) {
+      base.title = raw.title.trim().slice(0, 20);
+    }
     base.collapsed = raw.collapsed === true;
-    base.lastDate = isValidIsoDate(raw.lastDate) ? raw.lastDate : todayIso();
     if (Array.isArray(raw.items)) {
       var items = [];
       var seen = {};
       raw.items.forEach(function (entry) {
         if (items.length >= 20) return;
-        var sanitized = sanitizeTwitterItem(entry);
+        var sanitized = sanitizeGoalItem(entry, '');
         if (!sanitized) return;
         if (seen[sanitized.id]) sanitized.id = uid();
         seen[sanitized.id] = true;
@@ -2612,113 +2975,427 @@
       });
       base.items = items;
     }
-    base.history = pruneTwitterHistory(raw.history);
+    base.history = pruneGoalHistory(raw.history);
     return base;
   }
 
-  function normalizeProjectMonitor(raw) {
-    var base = defaultProjectMonitor();
+  function migrateTwitterMonitor(raw) {
+    var base = defaultGoalMonitor();
     if (!raw || typeof raw !== 'object') return base;
     base.collapsed = raw.collapsed === true;
+    var lastDate = isValidIsoDate(raw.lastDate) ? raw.lastDate : todayIso();
+    if (Array.isArray(raw.items)) {
+      var items = [];
+      var seen = {};
+      raw.items.forEach(function (entry) {
+        if (items.length >= 20) return;
+        if (!entry || typeof entry !== 'object') return;
+        var migrated = sanitizeGoalItem({
+          id: entry.id,
+          label: entry.label,
+          category: '',
+          color: 'blue',
+          unit: '',
+          step: 1,
+          count: entry.count,
+          target: entry.target,
+          cycle: 'daily',
+          lastPeriod: lastDate
+        }, lastDate);
+        if (!migrated) return;
+        if (seen[migrated.id]) migrated.id = uid();
+        seen[migrated.id] = true;
+        items.push(migrated);
+      });
+      base.items = items;
+    }
+    base.history = pruneGoalHistory(raw.history);
+    return base;
+  }
+
+  function calcUpDaysFromDate(dateStr, todayStr) {
+    var d = diffDays(todayStr || todayIso(), dateStr);
+    return d < 0 ? 0 : (d + 1);
+  }
+
+  function sanitizeTrackerItem(raw, fallbackDate) {
+    if (!raw || typeof raw !== 'object' || typeof raw.name !== 'string') return null;
+    var name = raw.name.trim().slice(0, 40);
+    if (!name) return null;
+    var id = typeof raw.id === 'string' && raw.id.trim() ? raw.id.trim().slice(0, 40) : uid();
+    var category = typeof raw.category === 'string' ? raw.category.trim().slice(0, 16) : '';
+    var color = COLORS.indexOf(raw.color) >= 0 ? raw.color : 'blue';
+    var mode = raw.mode === 'down' ? 'down' : 'up';
+    var today = fallbackDate || todayIso();
+    var date = isValidIsoDate(raw.date) ? raw.date : (isValidIsoDate(raw.startDate) ? raw.startDate : today);
+    var status = (mode === 'up' && raw.status === 'paused') ? 'paused' : 'active';
+    var pausedDays = null;
+    if (mode === 'up' && status === 'paused') {
+      if (typeof raw.pausedDays === 'number' && isFinite(raw.pausedDays) && raw.pausedDays >= 0) {
+        pausedDays = Math.floor(raw.pausedDays);
+      } else {
+        pausedDays = calcUpDaysFromDate(date, today);
+      }
+    }
+    var archived = raw.archived === true;
+    var archivedDays = null;
+    if (archived && mode === 'up') {
+      if (typeof raw.archivedDays === 'number' && isFinite(raw.archivedDays) && raw.archivedDays >= 0) {
+        archivedDays = Math.floor(raw.archivedDays);
+      } else if (status === 'paused' && pausedDays != null) {
+        archivedDays = pausedDays;
+      } else {
+        archivedDays = calcUpDaysFromDate(date, today);
+      }
+    }
+    return {
+      id: id,
+      name: name,
+      category: category,
+      color: color,
+      mode: mode,
+      date: date,
+      status: status,
+      pausedDays: pausedDays,
+      archived: archived,
+      archivedDays: archivedDays
+    };
+  }
+
+  function normalizeTrackerMonitor(raw) {
+    var base = defaultTrackerMonitor();
+    if (!raw || typeof raw !== 'object') return base;
+    if (typeof raw.title === 'string' && raw.title.trim()) {
+      base.title = raw.title.trim().slice(0, 20);
+    }
+    base.collapsed = raw.collapsed === true;
+    base.archivedCollapsed = raw.archivedCollapsed !== false;
     if (Array.isArray(raw.items)) {
       var items = [];
       var seen = {};
       var today = todayIso();
       raw.items.forEach(function (entry) {
         if (items.length >= 50) return;
-        if (!entry || typeof entry !== 'object' || typeof entry.name !== 'string') return;
-        var name = entry.name.trim().slice(0, 40);
-        if (!name) return;
-        var id = typeof entry.id === 'string' && entry.id.trim() ? entry.id.trim().slice(0, 40) : uid();
-        if (seen[id]) id = uid();
-        seen[id] = true;
-        var startDate = isValidIsoDate(entry.startDate) ? entry.startDate : today;
-        var status = entry.status === 'paused' ? 'paused' : 'active';
-        var pausedDays = null;
-        if (status === 'paused') {
-          if (typeof entry.pausedDays === 'number' && isFinite(entry.pausedDays) && entry.pausedDays >= 0) {
-            pausedDays = Math.floor(entry.pausedDays);
-          } else {
-            var d = diffDays(today, startDate);
-            pausedDays = d < 0 ? 0 : (d + 1);
-          }
-        }
-        items.push({
-          id: id,
-          name: name,
-          startDate: startDate,
-          status: status,
-          pausedDays: pausedDays
-        });
+        var item = sanitizeTrackerItem(entry, today);
+        if (!item) return;
+        if (seen[item.id]) item.id = uid();
+        seen[item.id] = true;
+        items.push(item);
       });
       base.items = items;
     }
     return base;
   }
 
-  function syncDailyRollover() {
-    if (!state || !state.twitterMonitor) return false;
-    var tw = state.twitterMonitor;
-    var today = todayIso();
-    if (!isValidIsoDate(tw.lastDate)) {
-      tw.lastDate = today;
-      return true;
+  function migrateProjectMonitor(raw) {
+    var base = defaultTrackerMonitor();
+    if (!raw || typeof raw !== 'object') return base;
+    base.collapsed = raw.collapsed === true;
+    base.archivedCollapsed = true;
+    if (Array.isArray(raw.items)) {
+      var items = [];
+      var seen = {};
+      var today = todayIso();
+      raw.items.forEach(function (entry) {
+        if (items.length >= 50) return;
+        if (!entry || typeof entry !== 'object') return;
+        var migrated = sanitizeTrackerItem({
+          id: entry.id,
+          name: entry.name,
+          category: '',
+          color: 'blue',
+          mode: 'up',
+          date: entry.startDate,
+          status: entry.status,
+          pausedDays: entry.pausedDays,
+          archived: false,
+          archivedDays: null
+        }, today);
+        if (!migrated) return;
+        if (seen[migrated.id]) migrated.id = uid();
+        seen[migrated.id] = true;
+        items.push(migrated);
+      });
+      base.items = items;
     }
-    if (tw.lastDate >= today) {
-      return false;
-    }
-    if (!tw.history || typeof tw.history !== 'object') {
-      tw.history = {};
-    }
-    tw.history[tw.lastDate] = tw.items.map(function (it) {
-      return {
-        id: it.id,
-        label: it.label,
-        count: it.count,
-        target: it.target
-      };
-    });
-    tw.history = pruneTwitterHistory(tw.history);
-    tw.items.forEach(function (it) {
-      it.count = 0;
-    });
-    tw.lastDate = today;
-    return true;
+    return base;
   }
 
-  function calcProjectDays(proj, today) {
-    if (!proj) return 0;
-    if (proj.status === 'paused') {
-      return (typeof proj.pausedDays === 'number' && isFinite(proj.pausedDays) && proj.pausedDays >= 0)
-        ? Math.floor(proj.pausedDays)
+  function appendGoalHistorySnapshot(historyList, cycle, period, item) {
+    if (cycle !== 'daily' && cycle !== 'weekly' && cycle !== 'monthly') return;
+    if (!isValidPeriodKey(cycle, period) || !item) return;
+    var targetRecord = null;
+    for (var i = 0; i < historyList.length; i++) {
+      if (historyList[i].cycle === cycle && historyList[i].period === period) {
+        targetRecord = historyList[i];
+        break;
+      }
+    }
+    if (!targetRecord) {
+      targetRecord = { cycle: cycle, period: period, items: [] };
+      historyList.push(targetRecord);
+    }
+    var snap = {
+      id: item.id,
+      label: item.label,
+      category: item.category || '',
+      color: item.color || 'blue',
+      unit: item.unit || '',
+      step: item.step || 1,
+      count: item.count || 0,
+      target: item.target || 1,
+      cycle: cycle
+    };
+    for (var j = 0; j < targetRecord.items.length; j++) {
+      if (targetRecord.items[j].id === snap.id) {
+        targetRecord.items[j] = snap;
+        return;
+      }
+    }
+    if (targetRecord.items.length < 30) {
+      targetRecord.items.push(snap);
+    }
+  }
+
+  function syncGoalRollover(nowDateObj) {
+    if (!state || !state.goalMonitor) return false;
+    var gm = state.goalMonitor;
+    var now = nowDateObj || new Date();
+    var changed = false;
+    if (!Array.isArray(gm.history)) {
+      gm.history = [];
+      changed = true;
+    }
+    gm.items.forEach(function (it) {
+      if (!isValidCycle(it.cycle)) {
+        it.cycle = 'daily';
+        changed = true;
+      }
+      if (it.cycle === 'none') {
+        if (it.lastPeriod !== '') {
+          it.lastPeriod = '';
+          changed = true;
+        }
+        return;
+      }
+      var curPeriod = periodKeyForCycle(it.cycle, now);
+      if (!isValidPeriodKey(it.cycle, it.lastPeriod)) {
+        it.lastPeriod = curPeriod;
+        changed = true;
+        return;
+      }
+      if (it.lastPeriod < curPeriod) {
+        appendGoalHistorySnapshot(gm.history, it.cycle, it.lastPeriod, it);
+        it.count = 0;
+        it.lastPeriod = curPeriod;
+        changed = true;
+      }
+    });
+    if (changed) {
+      gm.history = pruneGoalHistory(gm.history);
+    }
+    return changed;
+  }
+
+  function calcTrackerUpDays(item, todayStr) {
+    if (!item) return 0;
+    if (item.archived && typeof item.archivedDays === 'number' && isFinite(item.archivedDays) && item.archivedDays >= 0) {
+      return Math.floor(item.archivedDays);
+    }
+    if (item.status === 'paused') {
+      return (typeof item.pausedDays === 'number' && isFinite(item.pausedDays) && item.pausedDays >= 0)
+        ? Math.floor(item.pausedDays)
         : 0;
     }
-    var d = diffDays(today || todayIso(), proj.startDate);
-    return d < 0 ? 0 : (d + 1);
+    return calcUpDaysFromDate(item.date, todayStr);
+  }
+
+  function trackerPillInfo(item, todayStr) {
+    var today = todayStr || todayIso();
+    if (!item) return { text: 'Day 0', stateClass: '' };
+    if (item.mode === 'down') {
+      if (item.archived) {
+        return { text: '目标 ' + item.date, stateClass: '' };
+      }
+      var diff = diffDays(item.date, today);
+      if (diff > 0) return { text: '剩 ' + diff + ' 天', stateClass: '' };
+      if (diff === 0) return { text: '就是今天', stateClass: ' is-today' };
+      return { text: '已过 ' + Math.abs(diff) + ' 天', stateClass: ' is-overdue' };
+    }
+    var days = calcTrackerUpDays(item, today);
+    var suffix = (!item.archived && item.status === 'paused') ? ' · 暂停' : '';
+    return { text: 'Day ' + days + suffix, stateClass: '' };
+  }
+
+  /* ---------------- auto-archive (monthly schedule) ---------------- */
+
+  function isValidTimeHm(str) {
+    return typeof str === 'string' && /^([01]\d|2[0-3]):([0-5]\d)$/.test(str);
+  }
+
+  function isValidYm(str) {
+    return typeof str === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(str);
+  }
+
+  function scheduledArchiveDate(year, month0, day, timeStr) {
+    var daysInMonth = new Date(year, month0 + 1, 0).getDate();
+    var actualDay = Math.min(Math.max(1, day), daysInMonth);
+    var hh = 0;
+    var mm = 0;
+    if (isValidTimeHm(timeStr)) {
+      hh = parseInt(timeStr.slice(0, 2), 10);
+      mm = parseInt(timeStr.slice(3, 5), 10);
+    }
+    return new Date(year, month0, actualDay, hh, mm, 0, 0);
+  }
+
+  function ymOfDate(dateObj) {
+    return dateObj.getFullYear() + '-' + pad2(dateObj.getMonth() + 1);
+  }
+
+  function prevYmOfDate(dateObj) {
+    return ymOfDate(new Date(dateObj.getFullYear(), dateObj.getMonth() - 1, 1));
+  }
+
+  function baselineLastCycle(day, timeStr, nowDateObj) {
+    var now = nowDateObj || new Date();
+    var thisTarget = scheduledArchiveDate(now.getFullYear(), now.getMonth(), day, timeStr);
+    return now.getTime() >= thisTarget.getTime() ? ymOfDate(now) : prevYmOfDate(now);
+  }
+
+  function defaultAutoArchive(nowDateObj) {
+    return {
+      enabled: true,
+      day: 1,
+      time: '00:00',
+      lastCycle: baselineLastCycle(1, '00:00', nowDateObj || new Date())
+    };
+  }
+
+  function normalizeAutoArchive(raw, nowDateObj) {
+    var now = nowDateObj || new Date();
+    if (!raw || typeof raw !== 'object') {
+      return defaultAutoArchive(now);
+    }
+    var enabled = typeof raw.enabled === 'boolean' ? raw.enabled : true;
+    var day = (typeof raw.day === 'number' && isFinite(raw.day))
+      ? Math.max(1, Math.min(31, Math.floor(raw.day)))
+      : 1;
+    var time = isValidTimeHm(raw.time) ? raw.time : '00:00';
+    var lastCycle = isValidYm(raw.lastCycle) ? raw.lastCycle : baselineLastCycle(day, time, now);
+    return {
+      enabled: enabled,
+      day: day,
+      time: time,
+      lastCycle: lastCycle
+    };
+  }
+
+  function syncAutoArchive(nowDateObj) {
+    if (!state || !state.autoArchive) {
+      return { changed: false, count: 0, archivedIds: [] };
+    }
+    var aa = state.autoArchive;
+    if (!aa.enabled) {
+      return { changed: false, count: 0, archivedIds: [] };
+    }
+    var now = nowDateObj || new Date();
+    var monthTarget = scheduledArchiveDate(now.getFullYear(), now.getMonth(), aa.day, aa.time);
+    var dueYm = now.getTime() >= monthTarget.getTime() ? ymOfDate(now) : prevYmOfDate(now);
+    if (aa.lastCycle >= dueYm) {
+      return { changed: false, count: 0, archivedIds: [] };
+    }
+    var archivedIds = [];
+    state.tasks.forEach(function (task) {
+      if (task.done && !task.archived) {
+        task.archived = true;
+        archivedIds.push(task.id);
+      }
+    });
+    aa.lastCycle = dueYm;
+    return { changed: true, count: archivedIds.length, archivedIds: archivedIds };
+  }
+
+  function nextAutoArchiveLabel(aa, nowDateObj) {
+    if (!aa || !aa.enabled) return '已关闭';
+    var now = nowDateObj || new Date();
+    var thisTarget = scheduledArchiveDate(now.getFullYear(), now.getMonth(), aa.day, aa.time);
+    var nextDate = (aa.lastCycle < ymOfDate(now) && now.getTime() < thisTarget.getTime())
+      ? thisTarget
+      : scheduledArchiveDate(now.getFullYear(), now.getMonth() + 1, aa.day, aa.time);
+    return nextDate.getFullYear() + ' 年 ' + (nextDate.getMonth() + 1) + ' 月 ' +
+      nextDate.getDate() + ' 日 ' + pad2(nextDate.getHours()) + ':' + pad2(nextDate.getMinutes());
+  }
+
+  function notifyAutoArchiveToast(aaRes) {
+    if (!aaRes || !aaRes.count) return;
+    var ids = aaRes.archivedIds.slice();
+    showToast('已自动归档 ' + ids.length + ' 条 · 点顶部日历「回顾」可随时恢复', '撤销', function () {
+      var restored = 0;
+      ids.forEach(function (id) {
+        var task = taskById(id);
+        if (task && task.archived) {
+          task.archived = false;
+          restored++;
+        }
+      });
+      if (restored > 0) {
+        save();
+        renderAll();
+      }
+    });
   }
 
   function isMonitorEditingActive() {
     if (!els.monitorsPanel) return false;
     var active = document.activeElement;
-    return !!(active && els.monitorsPanel.contains(active) && active.tagName === 'INPUT');
+    return !!(active && els.monitorsPanel.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'SELECT'));
+  }
+
+  function isSettingsEditingActive() {
+    if (!els.settingsBody) return false;
+    var active = document.activeElement;
+    return !!(active && els.settingsBody.contains(active) && (active.tagName === 'INPUT' || active.tagName === 'SELECT'));
   }
 
   function checkDateTick() {
-    var nowDate = todayIso();
-    var rolled = syncDailyRollover();
-    if (!rolled && nowDate === lastObservedDate) {
+    var now = new Date();
+    var nowDate = dateKeyOfDate(now);
+    var dateChanged = nowDate !== lastObservedDate;
+    var rolled = syncGoalRollover(now);
+    var aaRes = syncAutoArchive(now);
+    if (!rolled && !aaRes.changed && !dateChanged) {
       return;
     }
     lastObservedDate = nowDate;
-    if (rolled) {
+    if (aaRes.count > 0) {
+      var idMap = {};
+      aaRes.archivedIds.forEach(function (id) { idMap[id] = true; });
+      clearEditingForArchivedIds(idMap);
+    }
+    if (rolled || aaRes.changed) {
       save();
     }
-    renderHeader();
-    if (!isMonitorEditingActive()) {
+    if (dateChanged) {
+      renderHeader();
+    }
+    if ((rolled || dateChanged) && !isMonitorEditingActive()) {
       renderMonitors();
     }
-    if (historyOpen) {
+    if (aaRes.count > 0) {
+      renderFilters();
+      renderList();
+      renderFooter();
+      if (compactMode) renderCompact();
+    }
+    if ((rolled || dateChanged || aaRes.count > 0) && historyOpen) {
       renderHistory();
+    }
+    if ((aaRes.changed || dateChanged) && settingsOpen && !isSettingsEditingActive()) {
+      renderSettings();
+    }
+    if (aaRes.count > 0) {
+      notifyAutoArchiveToast(aaRes);
     }
   }
 
@@ -2727,50 +3404,136 @@
     rolloverTimer = setInterval(checkDateTick, 60000);
   }
 
-  function twitterItemById(id) {
-    var items = state.twitterMonitor ? state.twitterMonitor.items : [];
+  function goalItemById(id) {
+    var items = state.goalMonitor ? state.goalMonitor.items : [];
     for (var i = 0; i < items.length; i++) {
       if (items[i].id === id) return items[i];
     }
     return null;
   }
 
-  function projectItemById(id) {
-    var items = state.projectMonitor ? state.projectMonitor.items : [];
+  function trackerItemById(id) {
+    var items = state.trackerMonitor ? state.trackerMonitor.items : [];
     for (var i = 0; i < items.length; i++) {
       if (items[i].id === id) return items[i];
     }
     return null;
+  }
+
+  function colorPickerHtml(selectedColor, fieldName) {
+    var html = '<div class="bt-mon-color-pick" role="radiogroup" aria-label="选择颜色">';
+    COLORS.forEach(function (c) {
+      var on = c === selectedColor;
+      html += '<button type="button" class="bt-mon-color-opt c-' + c + (on ? ' is-on' : '') + '" data-mon-action="pick-color" data-field="' + fieldName + '" data-color="' + c + '" title="' + c + '" aria-checked="' + (on ? 'true' : 'false') + '"></button>';
+    });
+    return html + '</div>';
+  }
+
+  function renderMonitorTitleEditHtml(sec, value) {
+    var inputId = sec === 'goal' ? 'monGoalTitleInput' : 'monTrkTitleInput';
+    return '<div class="bt-mon-sec-title-form" data-mon-form="title">' +
+      '<input id="' + inputId + '" class="bt-mon-input title-edit" type="text" maxlength="20" autocomplete="off" placeholder="区块标题" data-mon-field="sec-title" value="' + esc(value) + '">' +
+      '<button type="button" class="bt-mon-btn" data-mon-action="title-cancel">取消</button>' +
+      '<button type="button" class="bt-mon-btn primary" data-mon-action="title-save">确定</button>' +
+    '</div>';
+  }
+
+  function renderGoalEditorForm(ed) {
+    var cycleOpts = GOAL_CYCLES.map(function (c) {
+      return '<option value="' + c + '"' + (ed.cycle === c ? ' selected' : '') + '>' + GOAL_CYCLE_LABELS[c] + '</option>';
+    }).join('');
+    var extraHtml = '';
+    if (ed.expanded) {
+      extraHtml = '<div class="bt-mon-form-extra">' +
+        '<div class="bt-mon-form-row">' +
+          '<input id="monGoalUnitInput" class="bt-mon-input unit" type="text" maxlength="8" autocomplete="off" placeholder="单位(可选)" title="显示单位，如 条 / 分钟" data-mon-field="goal-unit" value="' + esc(ed.unit) + '">' +
+          '<input id="monGoalStepInput" class="bt-mon-input step" type="number" min="1" max="9999" step="1" placeholder="步长" title="每次点击 +/- 增减数值" data-mon-field="goal-step" value="' + esc(ed.step) + '">' +
+          '<select id="monGoalCycleSelect" class="bt-mon-select" title="重置周期" data-mon-field="goal-cycle">' + cycleOpts + '</select>' +
+        '</div>' +
+        '<div class="bt-mon-form-row">' +
+          '<input id="monGoalCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="分类(可选)" data-mon-field="goal-category" value="' + esc(ed.category) + '">' +
+          colorPickerHtml(ed.color, 'goal') +
+        '</div>' +
+      '</div>';
+    }
+    return '<div class="bt-mon-form" data-mon-form="goal">' +
+      '<div class="bt-mon-form-main">' +
+        '<input id="monGoalLabelInput" class="bt-mon-input" type="text" maxlength="24" autocomplete="off" placeholder="目标名称，如 专注阅读" data-mon-field="goal-label" value="' + esc(ed.label) + '">' +
+        '<input id="monGoalTargetInput" class="bt-mon-input num" type="number" min="1" max="99999" step="1" placeholder="目标" title="周期目标数值" data-mon-field="goal-target" value="' + esc(ed.target) + '">' +
+        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="goal-toggle-more" title="展开或收起更多属性">' + (ed.expanded ? '收起' : '更多') + '</button>' +
+        '<div class="bt-mon-form-actions">' +
+          '<button type="button" class="bt-mon-btn" data-mon-action="goal-cancel">取消</button>' +
+          '<button type="button" class="bt-mon-btn primary" data-mon-action="goal-save">保存</button>' +
+        '</div>' +
+      '</div>' +
+      extraHtml +
+    '</div>';
+  }
+
+  function renderTrackerEditorForm(ed) {
+    var isDown = ed.mode === 'down';
+    var extraHtml = '';
+    if (ed.expanded) {
+      extraHtml = '<div class="bt-mon-form-extra">' +
+        '<div class="bt-mon-form-row">' +
+          '<input id="monTrkCategoryInput" class="bt-mon-input cat" type="text" maxlength="16" autocomplete="off" placeholder="分类(可选)" data-mon-field="trk-category" value="' + esc(ed.category) + '">' +
+          colorPickerHtml(ed.color, 'trk') +
+        '</div>' +
+      '</div>';
+    }
+    return '<div class="bt-mon-form" data-mon-form="trk">' +
+      '<div class="bt-mon-form-main">' +
+        '<input id="monTrkNameInput" class="bt-mon-input" type="text" maxlength="40" autocomplete="off" placeholder="追踪名称" data-mon-field="trk-name" value="' + esc(ed.name) + '">' +
+        '<div class="bt-mon-mode-seg" role="group" aria-label="计时模式">' +
+          '<button type="button" class="bt-mon-mode-btn' + (!isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="up">正计时</button>' +
+          '<button type="button" class="bt-mon-mode-btn' + (isDown ? ' is-on' : '') + '" data-mon-action="trk-set-mode" data-mode="down">倒计时</button>' +
+        '</div>' +
+        '<input id="monTrkDateInput" class="bt-mon-input date" type="date" title="' + (isDown ? '目标日期' : '开始日期') + '" data-mon-field="trk-date" value="' + esc(ed.date) + '">' +
+        '<button type="button" class="bt-mon-more-btn' + (ed.expanded ? ' is-open' : '') + '" data-mon-action="trk-toggle-more" title="展开或收起更多属性">' + (ed.expanded ? '收起' : '更多') + '</button>' +
+        '<div class="bt-mon-form-actions">' +
+          '<button type="button" class="bt-mon-btn" data-mon-action="trk-cancel">取消</button>' +
+          '<button type="button" class="bt-mon-btn primary" data-mon-action="trk-save">保存</button>' +
+        '</div>' +
+      '</div>' +
+      extraHtml +
+    '</div>';
   }
 
   function renderMonitors() {
     if (!els.monitorsPanel) return;
     var prevBody = els.monitorsPanel.querySelector('.bt-mon-body');
     var prevScrollTop = prevBody ? prevBody.scrollTop : 0;
-    var tw = state.twitterMonitor || defaultTwitterMonitor();
-    var prj = state.projectMonitor || defaultProjectMonitor();
+    var gm = state.goalMonitor || defaultGoalMonitor();
+    var trk = state.trackerMonitor || defaultTrackerMonitor();
     var today = todayIso();
 
     els.monitorsPanel.classList.toggle('is-collapsed', !!state.monitorsCollapsed);
 
-    var twDoneCount = 0;
-    tw.items.forEach(function (it) {
-      if (it.count >= it.target) twDoneCount++;
+    var goalDoneCount = 0;
+    gm.items.forEach(function (it) {
+      if (it.count >= it.target) goalDoneCount++;
     });
-    var allTwDone = tw.items.length > 0 && twDoneCount === tw.items.length;
+    var allGoalDone = gm.items.length > 0 && goalDoneCount === gm.items.length;
+
+    var activeTrackers = [];
+    var archivedTrackers = [];
+    trk.items.forEach(function (item) {
+      if (item.archived) archivedTrackers.push(item);
+      else activeTrackers.push(item);
+    });
 
     var summaryParts = [];
-    if (tw.items.length > 0) {
+    if (gm.items.length > 0) {
       var firstParts = [];
-      for (var s = 0; s < tw.items.length && s < 2; s++) {
-        firstParts.push(esc(tw.items[s].label) + ' ' + tw.items[s].count + '/' + tw.items[s].target);
+      for (var s = 0; s < gm.items.length && s < 2; s++) {
+        firstParts.push(esc(gm.items[s].label) + ' ' + gm.items[s].count + '/' + gm.items[s].target);
       }
-      if (tw.items.length > 2) firstParts.push('+' + (tw.items.length - 2));
-      summaryParts.push('<b class="' + (allTwDone ? 'is-done' : '') + '">' + firstParts.join(' · ') + '</b>');
+      if (gm.items.length > 2) firstParts.push('+' + (gm.items.length - 2));
+      summaryParts.push('<b class="' + (allGoalDone ? 'is-done' : '') + '">' + firstParts.join(' · ') + '</b>');
     } else {
-      summaryParts.push('输出 0 项');
+      summaryParts.push(esc(gm.title) + ' 0 项');
     }
-    summaryParts.push('项目 <b>' + prj.items.length + '</b>');
+    summaryParts.push(esc(trk.title) + ' <b>' + activeTrackers.length + '</b>');
 
     var html = '';
     html += '<div class="bt-mon-bar">' +
@@ -2779,97 +3542,183 @@
         '<span class="bt-mon-bar-title">日常监控</span>' +
         '<span class="bt-mon-bar-summary">' + summaryParts.join(' · ') + '</span>' +
       '</button>' +
+      '<button type="button" id="monTplBtn" class="bt-mon-tpl-btn bt-mon-edit-only" data-mon-action="open-templates" data-popover-anchor="monitorTemplates" title="套用预设监控模板">模板</button>' +
     '</div>';
 
     if (!state.monitorsCollapsed) {
+      var bothEmpty = gm.items.length === 0 && trk.items.length === 0 && !monGoalEditor && !monTrkEditor && !monTitleEditor;
       html += '<div class="bt-mon-body">';
 
-      /* Section 1: Twitter Daily Output */
-      html += '<div class="bt-mon-sec' + (tw.collapsed ? ' is-collapsed' : '') + '">' +
-        '<div class="bt-mon-sec-head">' +
-          '<button type="button" class="bt-mon-sec-toggle" data-mon-action="toggle-twitter" aria-expanded="' + (!tw.collapsed ? 'true' : 'false') + '">' +
-            '<span class="bt-mon-chev' + (tw.collapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
-            '<span>推特每日输出</span>' +
-            '<span class="bt-mon-badge' + (allTwDone ? ' is-done' : '') + '">' + twDoneCount + '/' + tw.items.length + ' 达标</span>' +
-          '</button>' +
-          '<button type="button" class="bt-mon-add-btn bt-mon-edit-only" data-mon-action="tw-open-add" title="新增每日输出目标">' + ICONS.plus + '<span>目标</span></button>' +
+      if (bothEmpty) {
+        html += '<div class="bt-mon-empty-guide">' +
+          '<p class="bt-mon-guide-text">在这里记录每日打卡与重要天数，不用自己从零配置。</p>' +
+          '<div class="bt-mon-guide-actions">' +
+            (state.locked
+              ? '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-unlock">解锁并开始配置</button>'
+              : '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-templates" data-popover-anchor="monitorTemplates">一键套用预设模板</button>' +
+                '<div class="bt-mon-guide-links">' +
+                  '<button type="button" class="bt-mon-guide-link" data-mon-action="goal-open-add">+ 手动加目标</button>' +
+                  '<button type="button" class="bt-mon-guide-link" data-mon-action="trk-open-add">+ 手动加天数</button>' +
+                '</div>') +
+          '</div>' +
+        '</div>' +
         '</div>';
-
-      if (!tw.collapsed) {
-        html += '<div class="bt-mon-sec-content">';
-        if (tw.items.length === 0 && (!monTwEditor || monTwEditor.mode !== 'add')) {
-          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无目标项（解锁后可添加）' : '暂无目标项，点击右上「+ 目标」添加') + '</div>';
+        els.monitorsPanel.innerHTML = html;
+        if (prevScrollTop > 0) {
+          var nextBodyEmpty = els.monitorsPanel.querySelector('.bt-mon-body');
+          if (nextBodyEmpty) nextBodyEmpty.scrollTop = prevScrollTop;
         }
-        tw.items.forEach(function (it) {
-          if (!state.locked && monTwEditor && monTwEditor.mode === 'edit' && monTwEditor.id === it.id) {
-            html += renderTwEditorForm(monTwEditor);
+        return;
+      }
+
+      /* Section 1: Goal Monitor */
+      html += '<div class="bt-mon-sec' + (gm.collapsed ? ' is-collapsed' : '') + '">';
+      if (!state.locked && monTitleEditor && monTitleEditor.sec === 'goal') {
+        html += renderMonitorTitleEditHtml('goal', monTitleEditor.value);
+      } else {
+        html += '<div class="bt-mon-sec-head">' +
+          '<button type="button" class="bt-mon-sec-toggle" data-mon-action="toggle-goal" aria-expanded="' + (!gm.collapsed ? 'true' : 'false') + '">' +
+            '<span class="bt-mon-chev' + (gm.collapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
+            '<span class="bt-mon-sec-title-text">' + esc(gm.title) + '</span>' +
+            '<span class="bt-mon-badge' + (allGoalDone ? ' is-done' : '') + '">' + goalDoneCount + '/' + gm.items.length + ' 达标</span>' +
+          '</button>' +
+          '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
+            '<button type="button" class="bt-mon-icon-btn" data-mon-action="goal-edit-title" title="修改区块标题">' + ICONS.pencil + '</button>' +
+            '<button type="button" class="bt-mon-add-btn" data-mon-action="goal-open-add" title="新增目标项">' + ICONS.plus + '<span>目标</span></button>' +
+          '</div>' +
+        '</div>';
+      }
+
+      if (!gm.collapsed) {
+        html += '<div class="bt-mon-sec-content">';
+        if (gm.items.length === 0 && (!monGoalEditor || monGoalEditor.mode !== 'add')) {
+          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无目标项（解锁后可添加或套用右上「模板」）' : '暂无目标项，点「+ 目标」添加或点右上「模板」一键套用') + '</div>';
+        }
+        gm.items.forEach(function (it) {
+          if (!state.locked && monGoalEditor && monGoalEditor.mode === 'edit' && monGoalEditor.id === it.id) {
+            html += renderGoalEditorForm(monGoalEditor);
             return;
           }
           var reached = it.count >= it.target;
           var decDisabled = it.count <= 0;
-          html += '<div class="bt-mon-tw-row' + (reached ? ' is-done' : '') + '">' +
-            '<div class="bt-mon-tw-left" title="' + esc(it.label) + '：今日 ' + it.count + ' / 目标 ' + it.target + '">' +
-              (reached ? '<span class="bt-mon-tw-check">' + ICONS.subcheck + '</span>' : '') +
-              '<span class="bt-mon-tw-label">' + esc(it.label) + '</span>' +
+          var unitText = it.unit ? (' ' + it.unit) : '';
+          var cycleTag = it.cycle !== 'daily' ? '<span class="bt-mon-cycle-tag">' + GOAL_CYCLE_SHORT[it.cycle] + '</span>' : '';
+          var catTag = it.category ? '<span class="bt-mon-cat-pill c-' + it.color + '">' + esc(it.category) + '</span>' : '';
+          var stepLabel = it.step > 1 ? ('（步长 ' + it.step + '）') : '';
+          var tip = it.label + (it.category ? (' [' + it.category + ']') : '') + ' · ' + GOAL_CYCLE_LABELS[it.cycle] + ' ' + it.count + '/' + it.target + unitText + stepLabel;
+
+          html += '<div class="bt-mon-goal-row' + (reached ? ' is-done' : '') + '">' +
+            '<div class="bt-mon-goal-left" title="' + esc(tip) + '">' +
+              (reached
+                ? '<span class="bt-mon-goal-check c-' + it.color + '">' + ICONS.subcheck + '</span>'
+                : '<span class="bt-mon-dot c-' + it.color + '"></span>') +
+              '<span class="bt-mon-goal-label">' + esc(it.label) + '</span>' +
+              catTag +
+              cycleTag +
             '</div>' +
-            '<div class="bt-mon-tw-right">' +
-              '<span class="bt-mon-tw-ratio">' + it.count + ' / ' + it.target + '</span>' +
-              '<button type="button" class="bt-mon-step-btn' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="tw-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="减 1（撤回）">−</button>' +
-              '<button type="button" class="bt-mon-step-btn plus" data-mon-action="tw-inc" data-id="' + esc(it.id) + '" title="加 1">+</button>' +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="tw-open-edit" data-id="' + esc(it.id) + '" title="修改名称或目标数">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="tw-del" data-id="' + esc(it.id) + '" title="删除该目标项">' + ICONS.close + '</button>' +
+            '<div class="bt-mon-goal-right">' +
+              '<span class="bt-mon-goal-ratio">' + it.count + ' / ' + it.target + (it.unit ? '<span class="bt-mon-unit">' + esc(it.unit) + '</span>' : '') + '</span>' +
+              '<button type="button" class="bt-mon-step-btn' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="goal-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="减 ' + it.step + '">−</button>' +
+              '<button type="button" class="bt-mon-step-btn plus" data-mon-action="goal-inc" data-id="' + esc(it.id) + '" title="加 ' + it.step + '">+</button>' +
+              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="goal-open-edit" data-id="' + esc(it.id) + '" title="编辑目标">' + ICONS.pencil + '</button>' +
+              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="goal-del" data-id="' + esc(it.id) + '" title="删除目标">' + ICONS.close + '</button>' +
             '</div>' +
           '</div>';
         });
-        if (!state.locked && monTwEditor && monTwEditor.mode === 'add') {
-          html += renderTwEditorForm(monTwEditor);
+        if (!state.locked && monGoalEditor && monGoalEditor.mode === 'add') {
+          html += renderGoalEditorForm(monGoalEditor);
         }
         html += '</div>';
       }
       html += '</div>';
 
-      /* Section 2: Project Development Days */
-      html += '<div class="bt-mon-sec' + (prj.collapsed ? ' is-collapsed' : '') + '">' +
-        '<div class="bt-mon-sec-head">' +
-          '<button type="button" class="bt-mon-sec-toggle" data-mon-action="toggle-project" aria-expanded="' + (!prj.collapsed ? 'true' : 'false') + '">' +
-            '<span class="bt-mon-chev' + (prj.collapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
-            '<span>项目开发天数</span>' +
-            '<span class="bt-mon-badge">' + prj.items.length + '</span>' +
+      /* Section 2: Cycle Tracker Monitor */
+      html += '<div class="bt-mon-sec' + (trk.collapsed ? ' is-collapsed' : '') + '">';
+      if (!state.locked && monTitleEditor && monTitleEditor.sec === 'trk') {
+        html += renderMonitorTitleEditHtml('trk', monTitleEditor.value);
+      } else {
+        html += '<div class="bt-mon-sec-head">' +
+          '<button type="button" class="bt-mon-sec-toggle" data-mon-action="toggle-tracker" aria-expanded="' + (!trk.collapsed ? 'true' : 'false') + '">' +
+            '<span class="bt-mon-chev' + (trk.collapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
+            '<span class="bt-mon-sec-title-text">' + esc(trk.title) + '</span>' +
+            '<span class="bt-mon-badge">' + activeTrackers.length + '</span>' +
           '</button>' +
-          '<button type="button" class="bt-mon-add-btn bt-mon-edit-only" data-mon-action="prj-open-add" title="添加跟踪项目">' + ICONS.plus + '<span>项目</span></button>' +
+          '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
+            '<button type="button" class="bt-mon-icon-btn" data-mon-action="trk-edit-title" title="修改区块标题">' + ICONS.pencil + '</button>' +
+            '<button type="button" class="bt-mon-add-btn" data-mon-action="trk-open-add" title="添加追踪项">' + ICONS.plus + '<span>追踪</span></button>' +
+          '</div>' +
         '</div>';
+      }
 
-      if (!prj.collapsed) {
+      if (!trk.collapsed) {
         html += '<div class="bt-mon-sec-content">';
-        if (prj.items.length === 0 && (!monPrjEditor || monPrjEditor.mode !== 'add')) {
-          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无跟踪项目（解锁后可添加）' : '暂无跟踪项目，点击右上「+ 项目」添加') + '</div>';
+        if (activeTrackers.length === 0 && (!monTrkEditor || monTrkEditor.mode !== 'add')) {
+          html += '<div class="bt-mon-empty">' + (state.locked ? '暂无追踪项（解锁后可添加）' : '暂无进行中追踪项，点击右上「+ 追踪」添加') + '</div>';
         }
-        html += '<div class="bt-mon-prj-list">';
-        prj.items.forEach(function (item) {
-          if (!state.locked && monPrjEditor && monPrjEditor.mode === 'edit' && monPrjEditor.id === item.id) {
-            html += renderPrjEditorForm(monPrjEditor);
+        html += '<div class="bt-mon-trk-list">';
+        activeTrackers.forEach(function (item) {
+          if (!state.locked && monTrkEditor && monTrkEditor.mode === 'edit' && monTrkEditor.id === item.id) {
+            html += renderTrackerEditorForm(monTrkEditor);
             return;
           }
-          var days = calcProjectDays(item, today);
-          var isPaused = item.status === 'paused';
-          var tip = item.name + ' · 开始日期 ' + item.startDate + (isPaused ? '（已暂停）' : '（进行中）');
-          html += '<div class="bt-mon-prj-row' + (isPaused ? ' is-paused' : '') + '" title="' + esc(tip) + '">' +
-            '<div class="bt-mon-prj-info">' +
-              '<span class="bt-mon-prj-dot"></span>' +
-              '<span class="bt-mon-prj-name">' + esc(item.name) + '</span>' +
+          var isDown = item.mode === 'down';
+          var isPaused = !isDown && item.status === 'paused';
+          var pill = trackerPillInfo(item, today);
+          var catTag = item.category ? '<span class="bt-mon-cat-pill c-' + item.color + '">' + esc(item.category) + '</span>' : '';
+          var tip = item.name + (item.category ? (' [' + item.category + ']') : '') + ' · ' + (isDown ? ('目标日期 ' + item.date) : ('开始日期 ' + item.date + (isPaused ? '（已暂停）' : '（进行中）')));
+
+          html += '<div class="bt-mon-trk-row' + (isPaused ? ' is-paused' : '') + (isDown ? ' is-down' : '') + '" title="' + esc(tip) + '">' +
+            '<div class="bt-mon-trk-info">' +
+              '<span class="bt-mon-dot c-' + item.color + (isPaused ? ' is-paused' : '') + '"></span>' +
+              '<span class="bt-mon-trk-name">' + esc(item.name) + '</span>' +
+              catTag +
             '</div>' +
-            '<div class="bt-mon-prj-right">' +
-              '<span class="bt-mon-day-pill">Day ' + days + (isPaused ? ' · 暂停' : '') + '</span>' +
-              '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="prj-toggle-pause" data-id="' + esc(item.id) + '" title="' + (isPaused ? '恢复天数递增' : '暂停并锁定当前天数') + '">' + (isPaused ? '恢复' : '暂停') + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="prj-open-edit" data-id="' + esc(item.id) + '" title="编辑项目">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="prj-del" data-id="' + esc(item.id) + '" title="删除项目">' + ICONS.close + '</button>' +
+            '<div class="bt-mon-trk-right">' +
+              '<span class="bt-mon-day-pill' + pill.stateClass + '">' + esc(pill.text) + '</span>' +
+              (!isDown
+                ? '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-toggle-pause" data-id="' + esc(item.id) + '" title="' + (isPaused ? '恢复天数递增' : '暂停并锁定当前天数') + '">' + (isPaused ? '恢复' : '暂停') + '</button>'
+                : '') +
+              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="trk-open-edit" data-id="' + esc(item.id) + '" title="编辑追踪项">' + ICONS.pencil + '</button>' +
+              '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-archive" data-id="' + esc(item.id) + '" title="归档至底部折叠区">归档</button>' +
+              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(item.id) + '" title="删除追踪项">' + ICONS.close + '</button>' +
             '</div>' +
           '</div>';
         });
         html += '</div>';
-        if (!state.locked && monPrjEditor && monPrjEditor.mode === 'add') {
-          html += renderPrjEditorForm(monPrjEditor);
+
+        if (!state.locked && monTrkEditor && monTrkEditor.mode === 'add') {
+          html += renderTrackerEditorForm(monTrkEditor);
         }
+
+        if (archivedTrackers.length > 0) {
+          html += '<div class="bt-mon-archived-sec' + (trk.archivedCollapsed ? ' is-collapsed' : '') + '">' +
+            '<button type="button" class="bt-mon-archived-toggle" data-mon-action="toggle-trk-archived" aria-expanded="' + (!trk.archivedCollapsed ? 'true' : 'false') + '">' +
+              '<span class="bt-mon-chev' + (trk.archivedCollapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
+              '<span>已归档 (' + archivedTrackers.length + ')</span>' +
+            '</button>';
+          if (!trk.archivedCollapsed) {
+            html += '<div class="bt-mon-archived-list">';
+            archivedTrackers.forEach(function (ait) {
+              var apill = trackerPillInfo(ait, today);
+              var acat = ait.category ? '<span class="bt-mon-cat-pill c-' + ait.color + '">' + esc(ait.category) + '</span>' : '';
+              html += '<div class="bt-mon-trk-row is-archived">' +
+                '<div class="bt-mon-trk-info">' +
+                  '<span class="bt-mon-dot c-' + ait.color + '"></span>' +
+                  '<span class="bt-mon-trk-name">' + esc(ait.name) + '</span>' +
+                  acat +
+                '</div>' +
+                '<div class="bt-mon-trk-right">' +
+                  '<span class="bt-mon-day-pill is-archived">' + esc(apill.text) + '</span>' +
+                  '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-restore" data-id="' + esc(ait.id) + '" title="恢复到活跃追踪">恢复</button>' +
+                  '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(ait.id) + '" title="删除已归档项">' + ICONS.close + '</button>' +
+                '</div>' +
+              '</div>';
+            });
+            html += '</div>';
+          }
+          html += '</div>';
+        }
+
         html += '</div>';
       }
       html += '</div>';
@@ -2884,39 +3733,103 @@
     }
   }
 
-  function renderTwEditorForm(ed) {
-    return '<div class="bt-mon-form" data-mon-form="tw">' +
-      '<input id="monTwLabelInput" class="bt-mon-input" type="text" maxlength="24" autocomplete="off" placeholder="目标名称，如 发帖数" data-mon-field="tw-label" value="' + esc(ed.label) + '">' +
-      '<input id="monTwTargetInput" class="bt-mon-input num" type="number" min="1" max="9999" step="1" placeholder="目标" title="每日目标数值" data-mon-field="tw-target" value="' + esc(ed.target) + '">' +
-      '<div class="bt-mon-form-actions">' +
-        '<button type="button" class="bt-mon-btn" data-mon-action="tw-cancel">取消</button>' +
-        '<button type="button" class="bt-mon-btn primary" data-mon-action="tw-save">保存</button>' +
-      '</div>' +
-    '</div>';
+  function monitorTemplatesPopoverHtml() {
+    var html = '<div class="pop-head">套用预设模板</div>';
+    MONITOR_TEMPLATES.forEach(function (tpl) {
+      html += '<button type="button" class="pop-opt bt-mon-tpl-opt" data-mon-tpl="' + esc(tpl.id) + '">' +
+        '<span class="bt-mon-tpl-text"><b>' + esc(tpl.name) + '</b><span>' + esc(tpl.desc) + '</span></span>' +
+      '</button>';
+    });
+    html += '<p class="pop-hint">将同时替换当前目标项与追踪项（支持 4.5 秒内撤销）。</p>';
+    return html;
   }
 
-  function renderPrjEditorForm(ed) {
-    return '<div class="bt-mon-form" data-mon-form="prj">' +
-      '<input id="monPrjNameInput" class="bt-mon-input" type="text" maxlength="40" autocomplete="off" placeholder="项目名称" data-mon-field="prj-name" value="' + esc(ed.name) + '">' +
-      '<input id="monPrjDateInput" class="bt-mon-input date" type="date" title="开始日期" data-mon-field="prj-date" value="' + esc(ed.startDate) + '">' +
-      '<div class="bt-mon-form-actions">' +
-        '<button type="button" class="bt-mon-btn" data-mon-action="prj-cancel">取消</button>' +
-        '<button type="button" class="bt-mon-btn primary" data-mon-action="prj-save">保存</button>' +
-      '</div>' +
-    '</div>';
+  function applyMonitorTemplate(tplId) {
+    if (state.locked) {
+      closePopover();
+      return;
+    }
+    var tpl = null;
+    for (var i = 0; i < MONITOR_TEMPLATES.length; i++) {
+      if (MONITOR_TEMPLATES[i].id === tplId) { tpl = MONITOR_TEMPLATES[i]; break; }
+    }
+    if (!tpl) return;
+
+    var prevGoals = JSON.parse(JSON.stringify(state.goalMonitor.items));
+    var prevTrackers = JSON.parse(JSON.stringify(state.trackerMonitor.items));
+    var now = new Date();
+    var today = todayIso();
+
+    state.goalMonitor.items = tpl.goals.map(function (g) {
+      return {
+        id: uid(),
+        label: g.label,
+        category: g.category || '',
+        color: g.color || 'blue',
+        unit: g.unit || '',
+        step: g.step || 1,
+        count: 0,
+        target: g.target || 1,
+        cycle: g.cycle || 'daily',
+        lastPeriod: periodKeyForCycle(g.cycle || 'daily', now)
+      };
+    });
+    state.trackerMonitor.items = tpl.trackers.map(function (t) {
+      return {
+        id: uid(),
+        name: t.name,
+        category: t.category || '',
+        color: t.color || 'blue',
+        mode: t.mode === 'down' ? 'down' : 'up',
+        date: addDaysIso(today, t.offsetDays || 0),
+        status: 'active',
+        pausedDays: null,
+        archived: false,
+        archivedDays: null
+      };
+    });
+
+    state.monitorsCollapsed = false;
+    state.goalMonitor.collapsed = false;
+    state.trackerMonitor.collapsed = false;
+    monGoalEditor = null;
+    monTrkEditor = null;
+    monTitleEditor = null;
+    closePopover();
+    save();
+    renderMonitors();
+
+    showToast('已套用「' + tpl.name + '」模板', '撤销', function () {
+      state.goalMonitor.items = prevGoals;
+      state.trackerMonitor.items = prevTrackers;
+      save();
+      renderMonitors();
+    });
   }
 
   function onMonitorsInput(event) {
     var field = event.target.getAttribute('data-mon-field');
     if (!field) return;
-    if (field === 'tw-label' && monTwEditor) {
-      monTwEditor.label = event.target.value;
-    } else if (field === 'tw-target' && monTwEditor) {
-      monTwEditor.target = event.target.value;
-    } else if (field === 'prj-name' && monPrjEditor) {
-      monPrjEditor.name = event.target.value;
-    } else if (field === 'prj-date' && monPrjEditor) {
-      monPrjEditor.startDate = event.target.value;
+    if (field === 'sec-title' && monTitleEditor) {
+      monTitleEditor.value = event.target.value;
+    } else if (field === 'goal-label' && monGoalEditor) {
+      monGoalEditor.label = event.target.value;
+    } else if (field === 'goal-target' && monGoalEditor) {
+      monGoalEditor.target = event.target.value;
+    } else if (field === 'goal-unit' && monGoalEditor) {
+      monGoalEditor.unit = event.target.value;
+    } else if (field === 'goal-step' && monGoalEditor) {
+      monGoalEditor.step = event.target.value;
+    } else if (field === 'goal-cycle' && monGoalEditor) {
+      monGoalEditor.cycle = isValidCycle(event.target.value) ? event.target.value : 'daily';
+    } else if (field === 'goal-category' && monGoalEditor) {
+      monGoalEditor.category = event.target.value;
+    } else if (field === 'trk-name' && monTrkEditor) {
+      monTrkEditor.name = event.target.value;
+    } else if (field === 'trk-date' && monTrkEditor) {
+      monTrkEditor.date = event.target.value;
+    } else if (field === 'trk-category' && monTrkEditor) {
+      monTrkEditor.category = event.target.value;
     }
   }
 
@@ -2927,97 +3840,162 @@
     if (event.key === 'Enter') {
       event.preventDefault();
       event.stopPropagation();
-      if (kind === 'tw') commitTwEditor();
-      else if (kind === 'prj') commitPrjEditor();
+      if (kind === 'title') commitTitleEditor();
+      else if (kind === 'goal') commitGoalEditor();
+      else if (kind === 'trk') commitTrackerEditor();
     } else if (event.key === 'Escape') {
       event.preventDefault();
       event.stopPropagation();
-      if (kind === 'tw') monTwEditor = null;
-      else if (kind === 'prj') monPrjEditor = null;
+      if (kind === 'title') monTitleEditor = null;
+      else if (kind === 'goal') monGoalEditor = null;
+      else if (kind === 'trk') monTrkEditor = null;
       renderMonitors();
     }
   }
 
-  function commitTwEditor() {
-    if (state.locked || !monTwEditor) return;
-    syncDailyRollover();
-    var label = String(monTwEditor.label || '').trim().slice(0, 24);
-    if (!label) {
-      showToast('请输入目标项名称');
-      focusElement('monTwLabelInput');
+  function commitTitleEditor() {
+    if (state.locked || !monTitleEditor) return;
+    var clean = String(monTitleEditor.value || '').trim().slice(0, 20);
+    if (!clean) {
+      showToast('请输入区块标题');
+      focusElement(monTitleEditor.sec === 'goal' ? 'monGoalTitleInput' : 'monTrkTitleInput');
       return;
     }
-    var targetNum = parseInt(monTwEditor.target, 10);
-    if (isNaN(targetNum) || targetNum < 1) {
-      showToast('目标数值需为不小于 1 的整数');
-      focusElement('monTwTargetInput');
-      return;
+    if (monTitleEditor.sec === 'goal') {
+      state.goalMonitor.title = clean;
+    } else if (monTitleEditor.sec === 'trk') {
+      state.trackerMonitor.title = clean;
     }
-    if (targetNum > 9999) targetNum = 9999;
-
-    if (monTwEditor.mode === 'add') {
-      if (state.twitterMonitor.items.length >= 20) {
-        showToast('最多支持 20 个输出目标项');
-        return;
-      }
-      state.twitterMonitor.items.push({
-        id: uid(),
-        label: label,
-        count: 0,
-        target: targetNum
-      });
-    } else if (monTwEditor.mode === 'edit') {
-      var item = twitterItemById(monTwEditor.id);
-      if (item) {
-        item.label = label;
-        item.target = targetNum;
-      }
-    }
-    monTwEditor = null;
+    monTitleEditor = null;
     save();
     renderMonitors();
   }
 
-  function commitPrjEditor() {
-    if (state.locked || !monPrjEditor) return;
-    var name = String(monPrjEditor.name || '').trim().slice(0, 40);
-    if (!name) {
-      showToast('请输入项目名称');
-      focusElement('monPrjNameInput');
+  function commitGoalEditor() {
+    if (state.locked || !monGoalEditor) return;
+    syncGoalRollover();
+    var label = String(monGoalEditor.label || '').trim().slice(0, 24);
+    if (!label) {
+      showToast('请输入目标名称');
+      focusElement('monGoalLabelInput');
       return;
     }
-    var startDate = String(monPrjEditor.startDate || '').trim();
-    if (!isValidIsoDate(startDate)) {
-      showToast('请选择有效的开始日期');
-      focusElement('monPrjDateInput');
+    var targetNum = parseInt(monGoalEditor.target, 10);
+    if (isNaN(targetNum) || targetNum < 1) {
+      showToast('目标数值需为不小于 1 的整数');
+      focusElement('monGoalTargetInput');
       return;
     }
+    if (targetNum > 99999) targetNum = 99999;
 
-    if (monPrjEditor.mode === 'add') {
-      if (state.projectMonitor.items.length >= 50) {
-        showToast('最多支持 50 个跟踪项目');
+    var stepNum = parseInt(monGoalEditor.step, 10);
+    if (isNaN(stepNum) || stepNum < 1) {
+      showToast('步长需为不小于 1 的整数');
+      monGoalEditor.expanded = true;
+      renderMonitors();
+      focusElement('monGoalStepInput');
+      return;
+    }
+    if (stepNum > 9999) stepNum = 9999;
+
+    var cycle = isValidCycle(monGoalEditor.cycle) ? monGoalEditor.cycle : 'daily';
+    var category = String(monGoalEditor.category || '').trim().slice(0, 16);
+    var unit = String(monGoalEditor.unit || '').trim().slice(0, 8);
+    var color = COLORS.indexOf(monGoalEditor.color) >= 0 ? monGoalEditor.color : 'blue';
+    var now = new Date();
+
+    if (monGoalEditor.mode === 'add') {
+      if (state.goalMonitor.items.length >= 20) {
+        showToast('最多支持 20 个目标项');
         return;
       }
-      state.projectMonitor.items.push({
+      state.goalMonitor.items.push({
         id: uid(),
-        name: name,
-        startDate: startDate,
-        status: 'active',
-        pausedDays: null
+        label: label,
+        category: category,
+        color: color,
+        unit: unit,
+        step: stepNum,
+        count: 0,
+        target: targetNum,
+        cycle: cycle,
+        lastPeriod: periodKeyForCycle(cycle, now)
       });
-    } else if (monPrjEditor.mode === 'edit') {
-      var proj = projectItemById(monPrjEditor.id);
-      if (proj) {
-        var dateChanged = proj.startDate !== startDate;
-        proj.name = name;
-        proj.startDate = startDate;
-        if (proj.status === 'paused' && dateChanged) {
-          var d = diffDays(todayIso(), startDate);
-          proj.pausedDays = d < 0 ? 0 : (d + 1);
+    } else if (monGoalEditor.mode === 'edit') {
+      var item = goalItemById(monGoalEditor.id);
+      if (item) {
+        var cycleChanged = item.cycle !== cycle;
+        item.label = label;
+        item.target = targetNum;
+        item.unit = unit;
+        item.step = stepNum;
+        item.category = category;
+        item.color = color;
+        item.cycle = cycle;
+        if (cycleChanged) {
+          item.lastPeriod = periodKeyForCycle(cycle, now);
         }
       }
     }
-    monPrjEditor = null;
+    monGoalEditor = null;
+    save();
+    renderMonitors();
+  }
+
+  function commitTrackerEditor() {
+    if (state.locked || !monTrkEditor) return;
+    var name = String(monTrkEditor.name || '').trim().slice(0, 40);
+    if (!name) {
+      showToast('请输入追踪名称');
+      focusElement('monTrkNameInput');
+      return;
+    }
+    var dateVal = String(monTrkEditor.date || '').trim();
+    if (!isValidIsoDate(dateVal)) {
+      showToast('请选择有效日期');
+      focusElement('monTrkDateInput');
+      return;
+    }
+    var nextMode = monTrkEditor.mode === 'down' ? 'down' : 'up';
+    var category = String(monTrkEditor.category || '').trim().slice(0, 16);
+    var color = COLORS.indexOf(monTrkEditor.color) >= 0 ? monTrkEditor.color : 'blue';
+
+    if (monTrkEditor.modeForm === 'add') {
+      if (state.trackerMonitor.items.length >= 50) {
+        showToast('最多支持 50 个追踪项');
+        return;
+      }
+      state.trackerMonitor.items.push({
+        id: uid(),
+        name: name,
+        category: category,
+        color: color,
+        mode: nextMode,
+        date: dateVal,
+        status: 'active',
+        pausedDays: null,
+        archived: false,
+        archivedDays: null
+      });
+    } else if (monTrkEditor.modeForm === 'edit') {
+      var trk = trackerItemById(monTrkEditor.id);
+      if (trk) {
+        var modeChanged = trk.mode !== nextMode;
+        var dateChanged = trk.date !== dateVal;
+        trk.name = name;
+        trk.category = category;
+        trk.color = color;
+        trk.mode = nextMode;
+        trk.date = dateVal;
+        if (modeChanged || nextMode === 'down') {
+          trk.status = 'active';
+          trk.pausedDays = null;
+        } else if (trk.status === 'paused' && dateChanged) {
+          trk.pausedDays = calcUpDaysFromDate(dateVal, todayIso());
+        }
+      }
+    }
+    monTrkEditor = null;
     save();
     renderMonitors();
   }
@@ -3032,35 +4010,42 @@
     if (action === 'toggle-panel') {
       state.monitorsCollapsed = !state.monitorsCollapsed;
       if (state.monitorsCollapsed) {
-        monTwEditor = null;
-        monPrjEditor = null;
+        monGoalEditor = null;
+        monTrkEditor = null;
+        monTitleEditor = null;
       }
       save();
       renderMonitors();
       return;
     }
-    if (action === 'toggle-twitter') {
-      state.twitterMonitor.collapsed = !state.twitterMonitor.collapsed;
-      if (state.twitterMonitor.collapsed) monTwEditor = null;
+    if (action === 'toggle-goal') {
+      state.goalMonitor.collapsed = !state.goalMonitor.collapsed;
+      if (state.goalMonitor.collapsed) monGoalEditor = null;
       save();
       renderMonitors();
       return;
     }
-    if (action === 'toggle-project') {
-      state.projectMonitor.collapsed = !state.projectMonitor.collapsed;
-      if (state.projectMonitor.collapsed) monPrjEditor = null;
+    if (action === 'toggle-tracker') {
+      state.trackerMonitor.collapsed = !state.trackerMonitor.collapsed;
+      if (state.trackerMonitor.collapsed) monTrkEditor = null;
       save();
       renderMonitors();
       return;
     }
-    if (action === 'tw-inc') {
-      var rolledOnInc = syncDailyRollover();
+    if (action === 'toggle-trk-archived') {
+      state.trackerMonitor.archivedCollapsed = !state.trackerMonitor.archivedCollapsed;
+      save();
+      renderMonitors();
+      return;
+    }
+    if (action === 'goal-inc') {
+      var rolledOnInc = syncGoalRollover();
       lastObservedDate = todayIso();
       if (rolledOnInc) {
         renderHeader();
         if (historyOpen) renderHistory();
       }
-      var incItem = twitterItemById(id);
+      var incItem = goalItemById(id);
       if (!incItem) {
         if (rolledOnInc) {
           save();
@@ -3068,19 +4053,19 @@
         }
         return;
       }
-      incItem.count = Math.min(99999, incItem.count + 1);
+      incItem.count = Math.min(99999, incItem.count + (incItem.step || 1));
       save();
       renderMonitors();
       return;
     }
-    if (action === 'tw-dec') {
-      var rolledOnDec = syncDailyRollover();
+    if (action === 'goal-dec') {
+      var rolledOnDec = syncGoalRollover();
       lastObservedDate = todayIso();
       if (rolledOnDec) {
         renderHeader();
         if (historyOpen) renderHistory();
       }
-      var decItem = twitterItemById(id);
+      var decItem = goalItemById(id);
       if (!decItem) {
         if (rolledOnDec) {
           save();
@@ -3095,57 +4080,126 @@
         }
         return;
       }
-      decItem.count = Math.max(0, decItem.count - 1);
+      decItem.count = Math.max(0, decItem.count - (decItem.step || 1));
       save();
       renderMonitors();
+      return;
+    }
+    if (action === 'guide-unlock') {
+      if (state.locked) toggleLock();
       return;
     }
 
     /* Require unlocked state below */
     if (state.locked) return;
 
-    if (action === 'tw-open-add') {
-      state.twitterMonitor.collapsed = false;
-      monPrjEditor = null;
-      monTwEditor = { mode: 'add', label: '', target: '3' };
-      renderMonitors();
-      focusElement('monTwLabelInput');
-      return;
-    }
-    if (action === 'tw-open-edit') {
-      var editItem = twitterItemById(id);
-      if (!editItem) return;
-      monPrjEditor = null;
-      monTwEditor = { mode: 'edit', id: editItem.id, label: editItem.label, target: String(editItem.target) };
-      renderMonitors();
-      focusElement('monTwLabelInput');
-      return;
-    }
-    if (action === 'tw-cancel') {
-      monTwEditor = null;
-      renderMonitors();
-      return;
-    }
-    if (action === 'tw-save') {
-      commitTwEditor();
-      return;
-    }
-    if (action === 'tw-del') {
-      var twList = state.twitterMonitor.items;
-      var twIdx = -1;
-      for (var ti = 0; ti < twList.length; ti++) {
-        if (twList[ti].id === id) { twIdx = ti; break; }
+    if (action === 'open-templates' || action === 'guide-templates') {
+      event.stopPropagation();
+      var tplAnchor = action === 'guide-templates' ? ($('monTplBtn') || btn) : btn;
+      if (isPopoverOpen() && popoverAnchor === tplAnchor) {
+        closePopover();
+        return;
       }
-      if (twIdx < 0) return;
-      var removedTw = twList.splice(twIdx, 1)[0];
-      if (monTwEditor && monTwEditor.id === id) monTwEditor = null;
+      popoverAnchor = tplAnchor;
+      openPopover(monitorTemplatesPopoverHtml(), tplAnchor);
+      return;
+    }
+    if (action === 'goal-edit-title') {
+      monGoalEditor = null;
+      monTrkEditor = null;
+      monTitleEditor = { sec: 'goal', value: state.goalMonitor.title };
+      renderMonitors();
+      focusElement('monGoalTitleInput');
+      return;
+    }
+    if (action === 'trk-edit-title') {
+      monGoalEditor = null;
+      monTrkEditor = null;
+      monTitleEditor = { sec: 'trk', value: state.trackerMonitor.title };
+      renderMonitors();
+      focusElement('monTrkTitleInput');
+      return;
+    }
+    if (action === 'title-cancel') {
+      monTitleEditor = null;
+      renderMonitors();
+      return;
+    }
+    if (action === 'title-save') {
+      commitTitleEditor();
+      return;
+    }
+
+    if (action === 'goal-open-add') {
+      state.goalMonitor.collapsed = false;
+      monTrkEditor = null;
+      monTitleEditor = null;
+      monGoalEditor = {
+        mode: 'add',
+        label: '',
+        target: '1',
+        unit: '',
+        step: '1',
+        cycle: 'daily',
+        category: '',
+        color: 'blue',
+        expanded: false
+      };
+      renderMonitors();
+      focusElement('monGoalLabelInput');
+      return;
+    }
+    if (action === 'goal-open-edit') {
+      var editItem = goalItemById(id);
+      if (!editItem) return;
+      monTrkEditor = null;
+      monTitleEditor = null;
+      monGoalEditor = {
+        mode: 'edit',
+        id: editItem.id,
+        label: editItem.label,
+        target: String(editItem.target),
+        unit: editItem.unit || '',
+        step: String(editItem.step || 1),
+        cycle: editItem.cycle || 'daily',
+        category: editItem.category || '',
+        color: editItem.color || 'blue',
+        expanded: !!(editItem.unit || editItem.step > 1 || editItem.cycle !== 'daily' || editItem.category || editItem.color !== 'blue')
+      };
+      renderMonitors();
+      focusElement('monGoalLabelInput');
+      return;
+    }
+    if (action === 'goal-toggle-more' && monGoalEditor) {
+      monGoalEditor.expanded = !monGoalEditor.expanded;
+      renderMonitors();
+      return;
+    }
+    if (action === 'goal-cancel') {
+      monGoalEditor = null;
+      renderMonitors();
+      return;
+    }
+    if (action === 'goal-save') {
+      commitGoalEditor();
+      return;
+    }
+    if (action === 'goal-del') {
+      var gList = state.goalMonitor.items;
+      var gIdx = -1;
+      for (var gi = 0; gi < gList.length; gi++) {
+        if (gList[gi].id === id) { gIdx = gi; break; }
+      }
+      if (gIdx < 0) return;
+      var removedGoal = gList.splice(gIdx, 1)[0];
+      if (monGoalEditor && monGoalEditor.id === id) monGoalEditor = null;
       save();
       renderMonitors();
-      showToast('已删除目标「' + clip(removedTw.label, 14) + '」', '撤销', function () {
-        var list = state.twitterMonitor.items;
-        if (!twitterItemById(removedTw.id) && list.length < 20) {
-          var pos = Math.min(twIdx, list.length);
-          list.splice(pos, 0, removedTw);
+      showToast('已删除目标「' + clip(removedGoal.label, 14) + '」', '撤销', function () {
+        var list = state.goalMonitor.items;
+        if (!goalItemById(removedGoal.id) && list.length < 20) {
+          var pos = Math.min(gIdx, list.length);
+          list.splice(pos, 0, removedGoal);
           save();
           renderMonitors();
         }
@@ -3153,74 +4207,338 @@
       return;
     }
 
-    if (action === 'prj-open-add') {
-      state.projectMonitor.collapsed = false;
-      monTwEditor = null;
-      monPrjEditor = { mode: 'add', name: '', startDate: todayIso() };
+    if (action === 'pick-color') {
+      var field = btn.getAttribute('data-field');
+      var pickedColor = btn.getAttribute('data-color');
+      if (COLORS.indexOf(pickedColor) < 0) return;
+      if (field === 'goal' && monGoalEditor) {
+        monGoalEditor.color = pickedColor;
+        renderMonitors();
+      } else if (field === 'trk' && monTrkEditor) {
+        monTrkEditor.color = pickedColor;
+        renderMonitors();
+      }
+      return;
+    }
+
+    if (action === 'trk-open-add') {
+      state.trackerMonitor.collapsed = false;
+      monGoalEditor = null;
+      monTitleEditor = null;
+      monTrkEditor = {
+        modeForm: 'add',
+        name: '',
+        mode: 'up',
+        date: todayIso(),
+        category: '',
+        color: 'blue',
+        expanded: false
+      };
       renderMonitors();
-      focusElement('monPrjNameInput');
+      focusElement('monTrkNameInput');
       return;
     }
-    if (action === 'prj-open-edit') {
-      var editPrj = projectItemById(id);
-      if (!editPrj) return;
-      monTwEditor = null;
-      monPrjEditor = { mode: 'edit', id: editPrj.id, name: editPrj.name, startDate: editPrj.startDate };
+    if (action === 'trk-open-edit') {
+      var editTrk = trackerItemById(id);
+      if (!editTrk) return;
+      monGoalEditor = null;
+      monTitleEditor = null;
+      monTrkEditor = {
+        modeForm: 'edit',
+        id: editTrk.id,
+        name: editTrk.name,
+        mode: editTrk.mode || 'up',
+        date: editTrk.date,
+        category: editTrk.category || '',
+        color: editTrk.color || 'blue',
+        expanded: !!(editTrk.category || editTrk.color !== 'blue')
+      };
       renderMonitors();
-      focusElement('monPrjNameInput');
+      focusElement('monTrkNameInput');
       return;
     }
-    if (action === 'prj-cancel') {
-      monPrjEditor = null;
+    if (action === 'trk-set-mode' && monTrkEditor) {
+      var m = btn.getAttribute('data-mode');
+      monTrkEditor.mode = m === 'down' ? 'down' : 'up';
       renderMonitors();
       return;
     }
-    if (action === 'prj-save') {
-      commitPrjEditor();
+    if (action === 'trk-toggle-more' && monTrkEditor) {
+      monTrkEditor.expanded = !monTrkEditor.expanded;
+      renderMonitors();
       return;
     }
-    if (action === 'prj-toggle-pause') {
-      var targetPrj = projectItemById(id);
-      if (!targetPrj) return;
+    if (action === 'trk-cancel') {
+      monTrkEditor = null;
+      renderMonitors();
+      return;
+    }
+    if (action === 'trk-save') {
+      commitTrackerEditor();
+      return;
+    }
+    if (action === 'trk-toggle-pause') {
+      var targetTrk = trackerItemById(id);
+      if (!targetTrk || targetTrk.mode !== 'up' || targetTrk.archived) return;
       var today = todayIso();
-      if (targetPrj.status === 'paused') {
-        var lockedDays = typeof targetPrj.pausedDays === 'number' ? Math.floor(targetPrj.pausedDays) : 0;
+      if (targetTrk.status === 'paused') {
+        var lockedDays = typeof targetTrk.pausedDays === 'number' ? Math.floor(targetTrk.pausedDays) : 0;
         if (lockedDays <= 0) {
-          targetPrj.startDate = today;
+          targetTrk.date = today;
         } else {
-          targetPrj.startDate = addDaysIso(today, -(lockedDays - 1));
+          targetTrk.date = addDaysIso(today, -(lockedDays - 1));
         }
-        targetPrj.status = 'active';
-        targetPrj.pausedDays = null;
+        targetTrk.status = 'active';
+        targetTrk.pausedDays = null;
       } else {
-        targetPrj.pausedDays = calcProjectDays(targetPrj, today);
-        targetPrj.status = 'paused';
+        targetTrk.pausedDays = calcTrackerUpDays(targetTrk, today);
+        targetTrk.status = 'paused';
       }
       save();
       renderMonitors();
       return;
     }
-    if (action === 'prj-del') {
-      var prjList = state.projectMonitor.items;
-      var prjIdx = -1;
-      for (var pi = 0; pi < prjList.length; pi++) {
-        if (prjList[pi].id === id) { prjIdx = pi; break; }
+    if (action === 'trk-archive') {
+      var archTrk = trackerItemById(id);
+      if (!archTrk || archTrk.archived) return;
+      var prevSnap = {
+        archived: archTrk.archived,
+        archivedDays: archTrk.archivedDays,
+        date: archTrk.date,
+        status: archTrk.status,
+        pausedDays: archTrk.pausedDays
+      };
+      var nowDay = todayIso();
+      if (archTrk.mode === 'up') {
+        archTrk.archivedDays = calcTrackerUpDays(archTrk, nowDay);
+      } else {
+        archTrk.archivedDays = null;
       }
-      if (prjIdx < 0) return;
-      var removedPrj = prjList.splice(prjIdx, 1)[0];
-      if (monPrjEditor && monPrjEditor.id === id) monPrjEditor = null;
+      archTrk.archived = true;
+      if (monTrkEditor && monTrkEditor.id === id) monTrkEditor = null;
       save();
       renderMonitors();
-      showToast('已删除项目「' + clip(removedPrj.name, 14) + '」', '撤销', function () {
-        var list = state.projectMonitor.items;
-        if (!projectItemById(removedPrj.id) && list.length < 50) {
-          var pos = Math.min(prjIdx, list.length);
-          list.splice(pos, 0, removedPrj);
+      showToast('已归档「' + clip(archTrk.name, 14) + '」', '撤销', function () {
+        var cur = trackerItemById(id);
+        if (!cur) return;
+        cur.archived = prevSnap.archived;
+        cur.archivedDays = prevSnap.archivedDays;
+        cur.date = prevSnap.date;
+        cur.status = prevSnap.status;
+        cur.pausedDays = prevSnap.pausedDays;
+        save();
+        renderMonitors();
+      });
+      return;
+    }
+    if (action === 'trk-restore') {
+      var resTrk = trackerItemById(id);
+      if (!resTrk || !resTrk.archived) return;
+      var beforeRestore = {
+        archived: resTrk.archived,
+        archivedDays: resTrk.archivedDays,
+        date: resTrk.date,
+        status: resTrk.status,
+        pausedDays: resTrk.pausedDays
+      };
+      var todayStr = todayIso();
+      if (resTrk.mode === 'up') {
+        var frozen = (typeof resTrk.archivedDays === 'number' && isFinite(resTrk.archivedDays))
+          ? Math.floor(resTrk.archivedDays)
+          : calcTrackerUpDays(resTrk, todayStr);
+        if (resTrk.status === 'paused') {
+          resTrk.pausedDays = Math.max(0, frozen);
+        } else {
+          resTrk.status = 'active';
+          resTrk.pausedDays = null;
+          if (frozen <= 0) {
+            resTrk.date = todayStr;
+          } else {
+            resTrk.date = addDaysIso(todayStr, -(frozen - 1));
+          }
+        }
+      } else {
+        resTrk.status = 'active';
+        resTrk.pausedDays = null;
+      }
+      resTrk.archived = false;
+      resTrk.archivedDays = null;
+      save();
+      renderMonitors();
+      showToast('已恢复「' + clip(resTrk.name, 14) + '」', '撤销', function () {
+        var cur = trackerItemById(id);
+        if (!cur) return;
+        cur.archived = beforeRestore.archived;
+        cur.archivedDays = beforeRestore.archivedDays;
+        cur.date = beforeRestore.date;
+        cur.status = beforeRestore.status;
+        cur.pausedDays = beforeRestore.pausedDays;
+        save();
+        renderMonitors();
+      });
+      return;
+    }
+    if (action === 'trk-del') {
+      var tList = state.trackerMonitor.items;
+      var tIdx = -1;
+      for (var ti = 0; ti < tList.length; ti++) {
+        if (tList[ti].id === id) { tIdx = ti; break; }
+      }
+      if (tIdx < 0) return;
+      var removedTrk = tList.splice(tIdx, 1)[0];
+      if (monTrkEditor && monTrkEditor.id === id) monTrkEditor = null;
+      save();
+      renderMonitors();
+      showToast('已删除追踪「' + clip(removedTrk.name, 14) + '」', '撤销', function () {
+        var list = state.trackerMonitor.items;
+        if (!trackerItemById(removedTrk.id) && list.length < 50) {
+          var pos = Math.min(tIdx, list.length);
+          list.splice(pos, 0, removedTrk);
           save();
           renderMonitors();
         }
       });
       return;
+    }
+  }
+
+  /* ---------------- onboarding (3-step guide) ---------------- */
+
+  function onboardingStepsData() {
+    var shortcutText = hotkeyLabel ? ('按快捷键 <b>' + esc(hotkeyLabel) + '</b>') : '使用解锁快捷键';
+    return [
+      {
+        title: '先认识锁定和解锁',
+        desc: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或' + shortcutText + '。'
+      },
+      {
+        title: '每日目标与天数追踪',
+        desc: '上方监控区可记录日常打卡次数与正/倒计时天数，跨天会自动归档清零；不知道怎么配，解锁后点<b>「模板」</b>即可一键套用常用方案。'
+      },
+      {
+        title: '手动归档与自动归档',
+        desc: '解锁后可点待办右侧小盒子图标单条归档，或点底部<b>「归档已完成」</b>批量收起；归档内容全部保存在顶部日历<b>「回顾」</b>中随时可恢复；点右下角齿轮<b>「设置」</b>可开关和修改每月自动归档日。'
+      }
+    ];
+  }
+
+  function maybeOpenOnboarding() {
+    if (DEMO || compactMode || state.onboardingDone) return;
+    if (!onboardingOpen) {
+      openOnboarding(0);
+    }
+  }
+
+  function openOnboarding(step) {
+    if (!els.onboardingOverlay) return;
+    onboardingStep = Math.max(0, Math.min(2, step || 0));
+    onboardingOpen = true;
+    closePopover();
+    renderOnboarding();
+    els.onboardingOverlay.classList.add('open');
+    els.onboardingOverlay.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeOnboarding(markDone) {
+    onboardingOpen = false;
+    if (els.onboardingOverlay) {
+      els.onboardingOverlay.classList.remove('open');
+      els.onboardingOverlay.setAttribute('aria-hidden', 'true');
+      els.onboardingOverlay.innerHTML = '';
+    }
+    if (markDone && !state.onboardingDone) {
+      state.onboardingDone = true;
+      save();
+      if (settingsOpen) renderSettings();
+    }
+  }
+
+  function skipOnboarding() {
+    closeOnboarding(true);
+  }
+
+  function finishOnboarding(unlockAndPickTpl) {
+    if (unlockAndPickTpl) {
+      closeOnboarding(false);
+      state.onboardingDone = true;
+      if (state.locked) {
+        state.locked = false;
+        monGoalEditor = null;
+        monTrkEditor = null;
+        monTitleEditor = null;
+        editor = null;
+        editingSub = null;
+        addingSubFor = null;
+      }
+      state.monitorsCollapsed = false;
+      save();
+      renderAll();
+      var tplAnchor = $('monTplBtn');
+      if (tplAnchor) {
+        popoverAnchor = tplAnchor;
+        openPopover(monitorTemplatesPopoverHtml(), tplAnchor);
+      }
+      return;
+    }
+    closeOnboarding(true);
+  }
+
+  function renderOnboarding() {
+    if (!onboardingOpen || !els.onboardingOverlay) return;
+    var steps = onboardingStepsData();
+    var cur = steps[onboardingStep] || steps[0];
+    var dotsHtml = '';
+    for (var i = 0; i < steps.length; i++) {
+      dotsHtml += '<span class="bt-onb-dot' + (i === onboardingStep ? ' is-on' : '') + '"></span>';
+    }
+    var actionsHtml = '';
+    if (onboardingStep > 0) {
+      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="prev">上一步</button>';
+    }
+    if (onboardingStep < steps.length - 1) {
+      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="next">下一步</button>';
+    } else {
+      actionsHtml += '<button type="button" class="bt-onb-btn" data-onb-act="finish">开始使用</button>';
+      actionsHtml += '<button type="button" class="bt-onb-btn primary" data-onb-act="unlock-template">解锁并选模板</button>';
+    }
+
+    els.onboardingOverlay.innerHTML =
+      '<div class="bt-onb-card" role="dialog" aria-modal="true" aria-label="新手使用教程">' +
+        '<div class="bt-onb-head">' +
+          '<div class="bt-onb-step-info">' +
+            '<span class="bt-onb-step-badge">第 ' + (onboardingStep + 1) + ' / ' + steps.length + ' 步</span>' +
+            '<div class="bt-onb-dots">' + dotsHtml + '</div>' +
+          '</div>' +
+          '<button type="button" class="bt-onb-skip" data-onb-act="skip">跳过</button>' +
+        '</div>' +
+        '<div class="bt-onb-body">' +
+          '<h3 class="bt-onb-title">' + esc(cur.title) + '</h3>' +
+          '<p class="bt-onb-desc">' + cur.desc + '</p>' +
+        '</div>' +
+        '<div class="bt-onb-foot">' + actionsHtml + '</div>' +
+      '</div>';
+  }
+
+  function onOnboardingClick(event) {
+    var btn = event.target.closest('[data-onb-act]');
+    if (!btn) return;
+    var act = btn.getAttribute('data-onb-act');
+    if (act === 'skip') {
+      skipOnboarding();
+    } else if (act === 'prev') {
+      if (onboardingStep > 0) {
+        onboardingStep--;
+        renderOnboarding();
+      }
+    } else if (act === 'next') {
+      if (onboardingStep < 2) {
+        onboardingStep++;
+        renderOnboarding();
+      }
+    } else if (act === 'finish') {
+      finishOnboarding(false);
+    } else if (act === 'unlock-template') {
+      finishOnboarding(true);
     }
   }
 
