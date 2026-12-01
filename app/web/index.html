@@ -38,27 +38,31 @@
     </div>
   </header>
 
-  <div class="filterwrap">
-    <div class="filterbar" id="filters"></div>
-    <button class="fchip add" id="manageTagsBtn" data-popover-anchor="tagManager" title="管理标签" data-i18n-title="manageTags">
-      <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-    </button>
-  </div>
+  <nav class="bt-main-tabs" id="mainTabs" role="tablist" aria-label="主视图切换" data-i18n-aria="mainTabsAria" hidden></nav>
 
-  <div class="addwrap">
-    <div class="addbar" id="addbar">
-      <div class="plus" aria-hidden="true">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </div>
-      <input id="newTask" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="添加待办，回车保存…" title="也可以直接 Ctrl+V 粘贴图片" data-i18n-placeholder="newTaskPh" data-i18n-title="newTaskTip">
-      <button class="tagpick" id="addTagBtn" data-popover-anchor="addTag" title="选择标签"></button>
+  <section class="bt-todo-pane" id="todoPane">
+    <div class="filterwrap">
+      <div class="filterbar" id="filters"></div>
+      <button class="fchip add" id="manageTagsBtn" data-popover-anchor="tagManager" title="管理标签" data-i18n-title="manageTags">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
     </div>
-    <div class="add-images" id="addImages"></div>
-  </div>
+
+    <div class="addwrap">
+      <div class="addbar" id="addbar">
+        <div class="plus" aria-hidden="true">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        <input id="newTask" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="添加待办，回车保存…" title="也可以直接 Ctrl+V 粘贴图片" data-i18n-placeholder="newTaskPh" data-i18n-title="newTaskTip">
+        <button class="tagpick" id="addTagBtn" data-popover-anchor="addTag" title="选择标签"></button>
+      </div>
+      <div class="add-images" id="addImages"></div>
+    </div>
+
+    <main class="list" id="list"></main>
+  </section>
 
   <section class="bt-mon-panel" id="monitorsPanel" aria-label="日常监控与周期追踪" data-i18n-aria="monAria"></section>
-
-  <main class="list" id="list"></main>
 
   <footer class="footer">
     <div class="progress">

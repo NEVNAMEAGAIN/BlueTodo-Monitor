@@ -3,7 +3,7 @@
 
   var HOST = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
   var STORAGE_KEY = 'bluetodo.state.v1';
-  var APP_VERSION = '1.6.0';
+  var APP_VERSION = '1.7.0';
   var CHANGELOG_URLS = [
     'https://raw.githubusercontent.com/bray8en-ux/BlueTodo-Monitor/main/CHANGELOG.md',
     'https://cdn.jsdelivr.net/gh/bray8en-ux/BlueTodo-Monitor@main/CHANGELOG.md'
@@ -310,6 +310,14 @@
       fontNormal: '标准',
       fontLarge: '大',
       fontXlarge: '视障人士',
+      setLayoutTitle: '界面布局',
+      setLayoutSplit: '上下分栏（默认）',
+      setLayoutSplitDesc: '上半部分待办，下半部分目标与追踪，一屏同看',
+      setLayoutTabs: '双页切换',
+      setLayoutTabsDesc: '顶部两段式 Tab 切换待办清单与目标追踪，专注无干扰',
+      mainTabsAria: '主视图切换',
+      mainTabTodo: '待办清单',
+      mainTabMonitor: '目标与追踪',
       setCloseTitle: '点击 × 时',
       setCloseDesc: '选择关闭按钮的行为；最小化到托盘后可从托盘图标重新打开',
       closeOptTray: '最小化到托盘',
@@ -377,6 +385,21 @@
       monPanelCollapse: '折叠监控面板',
       monGoalDefaultTitle: '每日目标',
       monTrkDefaultTitle: '天数追踪',
+      monNewBtn: '+ 新建 ▾',
+      monNewTip: '新建目标、追踪或套用模板',
+      monPopMenuTitle: '新建与模板',
+      monPopNewGoal: '新建每日目标',
+      monPopNewTracker: '新建天数追踪',
+      monPopApplyTpl: '套用预设模板…',
+      monMoreAria: '更多操作',
+      monActDecStep: '减一步 (-{step})',
+      monActEditGoal: '编辑目标',
+      monActEditTrk: '编辑追踪',
+      monActPause: '暂停',
+      monActResume: '恢复',
+      monActArchive: '归档',
+      monActRestore: '恢复追踪',
+      monActDelete: '删除',
       monTplBtn: '模板',
       monTplTip: '套用预设监控模板',
       monBadgeDone: '{done}/{total} 达标',
@@ -404,8 +427,8 @@
       monGoalStepTip: '每次点击 +/- 增减数值',
       monGoalCycleTip: '重置周期',
       monGoalCatPh: '分类(可选)',
-      monGoalEmptyLocked: '暂无目标项（解锁后可添加或套用右上「模板」）',
-      monGoalEmptyUnlocked: '暂无目标项，点「+ 目标」添加或点右上「模板」一键套用',
+      monGoalEmptyLocked: '暂无目标项（解锁后可点右上「+ 新建 ▾」添加）',
+      monGoalEmptyUnlocked: '暂无目标项，点击右上「+ 新建 ▾」添加每日目标或套用模板',
       monTrkNamePh: '追踪名称',
       monTrkUp: '正计时',
       monTrkDown: '倒计时',
@@ -413,8 +436,8 @@
       monTrkDateUpTip: '开始日期',
       monTrkDateDownTip: '目标日期',
       monTrkCatPh: '分类(可选)',
-      monTrkEmptyLocked: '暂无追踪项（解锁后可添加）',
-      monTrkEmptyUnlocked: '暂无进行中追踪项，点击右上「+ 追踪」添加',
+      monTrkEmptyLocked: '暂无追踪项（解锁后可点右上「+ 新建 ▾」添加）',
+      monTrkEmptyUnlocked: '暂无进行中追踪项，点击右上「+ 新建 ▾」添加',
       monColorAria: '选择颜色',
       monArchivedLabel: '已归档 ({n})',
       monPause: '暂停',
@@ -472,7 +495,7 @@
       onb1DescKey: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或按快捷键 <b>{hotkey}</b>。',
       onb1DescNoKey: '平时处于锁定状态以防止误触，但你可以直接<b>勾选待办</b>和点击 <b>+/- 计数</b>；需要新增、修改或归档时，只需点击右上角<b>「解锁编辑」</b>或使用解锁快捷键。',
       onb2Title: '每日目标与天数追踪',
-      onb2Desc: '上方监控区可记录日常打卡次数与正/倒计时天数，跨天会自动归档清零；不知道怎么配，解锁后点<b>「模板」</b>即可一键套用常用方案。',
+      onb2Desc: '可在「每日目标与天数追踪」区记录日常打卡次数与正/倒计时天数，跨天会自动归档清零；解锁后点<b>「+ 新建 ▾」</b>即可添加条目或一键套用常用模板。',
       onb3Title: '手动归档与自动归档',
       onb3Desc: '解锁后可点待办右侧小盒子图标单条归档，或点底部<b>「归档已完成」</b>批量收起；归档内容全部保存在顶部日历<b>「回顾」</b>中随时可恢复；点右下角齿轮<b>「设置」</b>可开关和修改每月自动归档日。'
     },
@@ -663,6 +686,14 @@
       fontNormal: 'Std',
       fontLarge: 'L',
       fontXlarge: 'XL',
+      setLayoutTitle: 'Layout',
+      setLayoutSplit: 'Split View (Default)',
+      setLayoutSplitDesc: 'Tasks above, goals & trackers below in one view',
+      setLayoutTabs: 'Tabbed View',
+      setLayoutTabsDesc: 'Top tabs switch between tasks and tracking',
+      mainTabsAria: 'View switcher',
+      mainTabTodo: 'Tasks',
+      mainTabMonitor: 'Goals & Trackers',
       setCloseTitle: 'On × Click',
       setCloseDesc: 'Choose close button behavior; reopen from system tray when minimized',
       closeOptTray: 'Minimize to Tray',
@@ -730,6 +761,21 @@
       monPanelCollapse: 'Collapse monitors panel',
       monGoalDefaultTitle: 'Daily Goals',
       monTrkDefaultTitle: 'Day Trackers',
+      monNewBtn: '+ New ▾',
+      monNewTip: 'Create goal, tracker, or apply presets',
+      monPopMenuTitle: 'Create & Presets',
+      monPopNewGoal: 'New Daily Goal',
+      monPopNewTracker: 'New Day Tracker',
+      monPopApplyTpl: 'Apply Preset Templates…',
+      monMoreAria: 'More actions',
+      monActDecStep: 'Decrease (-{step})',
+      monActEditGoal: 'Edit Goal',
+      monActEditTrk: 'Edit Tracker',
+      monActPause: 'Pause',
+      monActResume: 'Resume',
+      monActArchive: 'Archive',
+      monActRestore: 'Restore Tracker',
+      monActDelete: 'Delete',
       monTplBtn: 'Presets',
       monTplTip: 'Apply a preset template',
       monBadgeDone: '{done}/{total} done',
@@ -757,8 +803,8 @@
       monGoalStepTip: 'Increment/decrement step',
       monGoalCycleTip: 'Reset cycle',
       monGoalCatPh: 'Category (opt)',
-      monGoalEmptyLocked: 'No goals yet (unlock to add or pick Presets)',
-      monGoalEmptyUnlocked: 'No goals yet — click "+ Goal" or "Presets" above',
+      monGoalEmptyLocked: 'No goals yet (unlock & click "+ New ▾" above)',
+      monGoalEmptyUnlocked: 'No goals yet — click "+ New ▾" above to add or pick presets',
       monTrkNamePh: 'Tracker name',
       monTrkUp: 'Up',
       monTrkDown: 'Down',
@@ -766,8 +812,8 @@
       monTrkDateUpTip: 'Start date',
       monTrkDateDownTip: 'Target date',
       monTrkCatPh: 'Category (opt)',
-      monTrkEmptyLocked: 'No trackers yet (unlock to add)',
-      monTrkEmptyUnlocked: 'No active trackers — click "+ Tracker" above',
+      monTrkEmptyLocked: 'No trackers yet (unlock & click "+ New ▾" above)',
+      monTrkEmptyUnlocked: 'No active trackers — click "+ New ▾" above to add',
       monColorAria: 'Pick color',
       monArchivedLabel: 'Archived ({n})',
       monPause: 'Pause',
@@ -825,7 +871,7 @@
       onb1DescKey: 'BlueTodo stays locked to prevent misclicks, while you can still <b>check tasks</b> and tap <b>+/- counters</b>. Click <b>Unlock</b> above or press <b>{hotkey}</b> to edit.',
       onb1DescNoKey: 'BlueTodo stays locked to prevent misclicks, while you can still <b>check tasks</b> and tap <b>+/- counters</b>. Click <b>Unlock</b> above to add or edit items.',
       onb2Title: 'Daily Goals & Day Trackers',
-      onb2Desc: 'Track daily check-ins and count-up/countdown days in the top panel with auto period rollovers. Not sure where to start? Unlock and click <b>Presets</b> for 1-click setups.',
+      onb2Desc: 'Track daily check-ins and count-up/countdown days with auto period rollovers. Unlock and click <b>+ New ▾</b> to create items or apply presets.',
       onb3Title: 'Manual & Auto Archiving',
       onb3Desc: 'While unlocked, click the box icon on a task or <b>Archive Done</b> at the bottom to store completed items in <b>History</b> (calendar icon above). Configure monthly auto-archive in <b>Settings</b>.'
     }
@@ -844,6 +890,11 @@
     image: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="14" rx="2.5" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M5.5 17l4.6-4.6a1.5 1.5 0 012.1 0L19 19" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     clock: '<svg width="9" height="9" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
     plus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    minus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
+    moreDots: '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="18.5" cy="12" r="1.8"/></svg>',
+    pause: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M8.5 6.5v11M15.5 6.5v11" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>',
+    play: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M8 6l10 6-10 6V6z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
+    templates: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="16" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>',
     close: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="15.3" r="1.25" fill="currentColor"/></svg>'
   };
@@ -858,6 +909,7 @@
   var saveTimer = null;
   var toastTimer = null;
   var popoverAnchor = null;
+  var popoverAnchorKey = null;
   var historyOpen = false;
   var histYear = null;
   var histMonth = null;
@@ -1169,6 +1221,8 @@
       showDone: true,
       addTag: 'work',
       fontSize: 'normal',
+      layoutMode: 'split',
+      activeTab: 'todo',
       weekReview: false,
       closeAction: 'tray',
       monitorsCollapsed: false,
@@ -1261,6 +1315,8 @@
     out.showDone = input.showDone !== false;
     out.addTag = typeof input.addTag === 'string' && tagIds[input.addTag] ? input.addTag : (out.tags[0] ? out.tags[0].id : null);
     out.fontSize = ['small', 'normal', 'large', 'xlarge'].indexOf(input.fontSize) >= 0 ? input.fontSize : 'normal';
+    out.layoutMode = (input.layoutMode === 'split' || input.layoutMode === 'tabs') ? input.layoutMode : 'split';
+    out.activeTab = (input.activeTab === 'todo' || input.activeTab === 'monitor') ? input.activeTab : 'todo';
     out.weekReview = input.weekReview === true;
     out.closeAction = input.closeAction === 'exit' ? 'exit' : 'tray';
     out.monitorsCollapsed = input.monitorsCollapsed === true;
@@ -1336,6 +1392,8 @@
     els.newTask = $('newTask');
     els.addTagBtn = $('addTagBtn');
     els.addImages = $('addImages');
+    els.mainTabs = $('mainTabs');
+    els.todoPane = $('todoPane');
     els.monitorsPanel = $('monitorsPanel');
     els.list = $('list');
     els.pnum = $('pnum');
@@ -1742,13 +1800,26 @@
 
     els.addTagBtn.addEventListener('click', function (event) {
       event.stopPropagation();
-      if (isPopoverOpen() && popoverAnchor === els.addTagBtn) {
+      if (isPopoverOpen() && popoverAnchorKey === 'addTag') {
         closePopover();
         return;
       }
-      popoverAnchor = els.addTagBtn;
-      openPopover(addTagPickerHtml(), els.addTagBtn);
+      openPopover(addTagPickerHtml(), els.addTagBtn, 'addTag');
     });
+
+    if (els.mainTabs) {
+      els.mainTabs.addEventListener('click', function (event) {
+        var tabBtn = event.target.closest('[data-main-tab]');
+        if (!tabBtn) return;
+        var nextTab = tabBtn.getAttribute('data-main-tab') === 'monitor' ? 'monitor' : 'todo';
+        if (state.layoutMode !== 'tabs' || state.activeTab === nextTab) return;
+        state.activeTab = nextTab;
+        closePopover();
+        save();
+        renderLayout();
+        if (nextTab === 'monitor') renderMonitors();
+      });
+    }
 
     els.filters.addEventListener('click', function (event) {
       var chip = event.target.closest('[data-filter]');
@@ -1760,7 +1831,7 @@
 
     els.manageTagsBtn.addEventListener('click', function (event) {
       event.stopPropagation();
-      if (isPopoverOpen() && popoverAnchor === els.manageTagsBtn) {
+      if (isPopoverOpen() && popoverAnchorKey === 'tagManager') {
         closePopover();
         return;
       }
@@ -2078,6 +2149,7 @@
       els.closeBtn.title = state.closeAction === 'exit' ? t('closeExit') : t('closeTray');
     }
     applyFontLevel();
+    renderLayout();
     renderHeader();
     renderLock();
     renderPin();
@@ -2091,6 +2163,55 @@
     if (historyOpen) renderHistory();
     if (settingsOpen) renderSettings();
     if (onboardingOpen) renderOnboarding();
+  }
+
+  function renderMainTabs() {
+    if (!els.mainTabs) return;
+    var isTabs = state.layoutMode === 'tabs';
+    els.mainTabs.hidden = !isTabs;
+    els.mainTabs.setAttribute('aria-hidden', isTabs ? 'false' : 'true');
+
+    var todoLeft = 0;
+    mainTasks().forEach(function (task) {
+      if (!task.done) todoLeft++;
+    });
+
+    var gmItems = (state.goalMonitor && Array.isArray(state.goalMonitor.items)) ? state.goalMonitor.items : [];
+    var trkItems = (state.trackerMonitor && Array.isArray(state.trackerMonitor.items)) ? state.trackerMonitor.items : [];
+    var activeTrkCount = 0;
+    trkItems.forEach(function (item) {
+      if (!item.archived) activeTrkCount++;
+    });
+    var monitorTotal = gmItems.length + activeTrkCount;
+    var activeTab = state.activeTab === 'monitor' ? 'monitor' : 'todo';
+
+    els.mainTabs.innerHTML =
+      '<button type="button" role="tab" id="mainTabTodoBtn" class="bt-main-tab' + (activeTab === 'todo' ? ' on' : '') + '" data-main-tab="todo" aria-selected="' + (activeTab === 'todo' ? 'true' : 'false') + '">' +
+        '<span class="bt-tab-label">' + esc(t('mainTabTodo')) + '</span>' +
+        '<span class="bt-tab-count">(' + todoLeft + ')</span>' +
+      '</button>' +
+      '<button type="button" role="tab" id="mainTabMonitorBtn" class="bt-main-tab' + (activeTab === 'monitor' ? ' on' : '') + '" data-main-tab="monitor" aria-selected="' + (activeTab === 'monitor' ? 'true' : 'false') + '">' +
+        '<span class="bt-tab-label">' + esc(t('mainTabMonitor')) + '</span>' +
+        '<span class="bt-tab-count">(' + monitorTotal + ')</span>' +
+      '</button>';
+  }
+
+  function renderLayout() {
+    var layoutMode = state.layoutMode === 'tabs' ? 'tabs' : 'split';
+    var activeTab = state.activeTab === 'monitor' ? 'monitor' : 'todo';
+    if (document.body) {
+      document.body.classList.toggle('layout-split', layoutMode === 'split');
+      document.body.classList.toggle('layout-tabs', layoutMode === 'tabs');
+      document.body.classList.toggle('tab-todo', layoutMode === 'tabs' && activeTab === 'todo');
+      document.body.classList.toggle('tab-monitor', layoutMode === 'tabs' && activeTab === 'monitor');
+    }
+    if (els.todoPane) {
+      els.todoPane.setAttribute('aria-hidden', (layoutMode === 'tabs' && activeTab === 'monitor') ? 'true' : 'false');
+    }
+    if (els.monitorsPanel) {
+      els.monitorsPanel.setAttribute('aria-hidden', (layoutMode === 'tabs' && activeTab === 'todo') ? 'true' : 'false');
+    }
+    renderMainTabs();
   }
 
   function applyFontLevel() {
@@ -2194,6 +2315,18 @@
     var segHtml = fontOptions.map(function (item) {
       return '<button data-font="' + item.id + '"' + (state.fontSize === item.id ? ' class="on"' : '') + '>' + esc(item.label) + '</button>';
     }).join('');
+    var activeLayout = state.layoutMode === 'tabs' ? 'tabs' : 'split';
+    var layoutOptions = [
+      { id: 'split', title: t('setLayoutSplit'), desc: t('setLayoutSplitDesc') },
+      { id: 'tabs', title: t('setLayoutTabs'), desc: t('setLayoutTabsDesc') }
+    ];
+    var layoutOptsHtml = layoutOptions.map(function (item) {
+      var isOn = activeLayout === item.id;
+      return '<button type="button" class="layout-opt' + (isOn ? ' on' : '') + '" data-layout="' + item.id + '" role="radio" aria-checked="' + (isOn ? 'true' : 'false') + '">' +
+        '<span class="layout-radio" aria-hidden="true"></span>' +
+        '<span class="layout-text"><b>' + esc(item.title) + '</b><span>' + esc(item.desc) + '</span></span>' +
+      '</button>';
+    }).join('');
     var closeOptions = [
       { id: 'tray', label: t('closeOptTray') },
       { id: 'exit', label: t('closeOptExit') }
@@ -2233,6 +2366,12 @@
       '<div class="set-row">' +
       '<div class="set-label"><b>' + esc(t('setFontTitle')) + '</b><span>' + esc(t('setFontDesc')) + '</span></div>' +
       '<div class="seg" id="fontSeg">' + segHtml + '</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="set-card layout-card">' +
+      '<div class="set-row"><div class="set-label"><b>' + esc(t('setLayoutTitle')) + '</b></div></div>' +
+      '<div class="layout-opts" role="radiogroup" aria-label="' + esc(t('setLayoutTitle')) + '">' +
+      layoutOptsHtml +
       '</div>' +
       '</div>' +
       '<div class="set-card close-card">' +
@@ -2287,6 +2426,18 @@
       renderHotkey();
       save();
       renderSettings();
+      return;
+    }
+    var layoutBtn = event.target.closest('[data-layout]');
+    if (layoutBtn) {
+      var nextLayout = layoutBtn.getAttribute('data-layout') === 'tabs' ? 'tabs' : 'split';
+      if (state.layoutMode !== nextLayout) {
+        state.layoutMode = nextLayout;
+        save();
+        renderAll();
+      } else {
+        renderSettings();
+      }
       return;
     }
     var closeBtn = event.target.closest('[data-close]');
@@ -2488,6 +2639,7 @@
     var scrollTop = els.list.scrollTop;
     els.list.innerHTML = html;
     els.list.scrollTop = scrollTop;
+    renderMainTabs();
   }
 
   function imageUrl(file) {
@@ -3592,8 +3744,7 @@
   function openTagManager() {
     var anchor = els.manageTagsBtn;
     if (!anchor) return;
-    popoverAnchor = anchor;
-    openPopover(tagManagerHtml(), anchor);
+    openPopover(tagManagerHtml(), anchor, 'tagManager');
     setTimeout(function () {
       var input = $('newTagName');
       if (input) input.focus();
@@ -3676,14 +3827,40 @@
   function reopenTagManager() {
     var anchor = els.manageTagsBtn;
     if (!anchor) { closePopover(); return; }
-    popoverAnchor = anchor;
-    openPopover(tagManagerHtml(), anchor);
+    openPopover(tagManagerHtml(), anchor, 'tagManager');
   }
 
   function onPopoverClick(event) {
     var tplBtn = event.target.closest('[data-mon-tpl]');
     if (tplBtn) {
       applyMonitorTemplate(tplBtn.getAttribute('data-mon-tpl'));
+      return;
+    }
+    var monNewOpt = event.target.closest('[data-mon-new]');
+    if (monNewOpt) {
+      var newKind = monNewOpt.getAttribute('data-mon-new');
+      if (newKind === 'templates') {
+        var tplAnchor = $('monNewBtn') || popoverAnchor;
+        if (tplAnchor) {
+          openPopover(monitorTemplatesPopoverHtml(), tplAnchor, 'monNew');
+        }
+        return;
+      }
+      closePopover();
+      if (newKind === 'goal') {
+        executeMonitorAction('goal-open-add', null, null);
+      } else if (newKind === 'tracker') {
+        executeMonitorAction('trk-open-add', null, null);
+      }
+      return;
+    }
+    var monPopActBtn = event.target.closest('[data-mon-pop-act]');
+    if (monPopActBtn) {
+      if (monPopActBtn.disabled) return;
+      var popAct = monPopActBtn.getAttribute('data-mon-pop-act');
+      var popId = monPopActBtn.getAttribute('data-id');
+      closePopover();
+      executeMonitorAction(popAct, popId, null);
       return;
     }
     var pick = event.target.closest('[data-pick-tag]');
@@ -3727,7 +3904,9 @@
     return els.popover.classList.contains('show');
   }
 
-  function openPopover(html, anchor) {
+  function openPopover(html, anchor, anchorKey) {
+    popoverAnchor = anchor || null;
+    popoverAnchorKey = anchorKey || null;
     els.popover.innerHTML = html;
     els.popover.classList.add('show');
     var rect = anchor.getBoundingClientRect();
@@ -3746,6 +3925,7 @@
     els.popover.classList.remove('show');
     els.popover.innerHTML = '';
     popoverAnchor = null;
+    popoverAnchorKey = null;
   }
 
   /* ---------------- toast ---------------- */
@@ -4516,6 +4696,43 @@
     '</div>';
   }
 
+  function monitorNewMenuPopoverHtml() {
+    return '<div class="pop-head">' + esc(t('monPopMenuTitle')) + '</div>' +
+      '<button type="button" class="pop-opt" data-mon-new="goal">' + ICONS.plus + '<span>' + esc(t('monPopNewGoal')) + '</span></button>' +
+      '<button type="button" class="pop-opt" data-mon-new="tracker">' + ICONS.plus + '<span>' + esc(t('monPopNewTracker')) + '</span></button>' +
+      '<div class="pop-sep"></div>' +
+      '<button type="button" class="pop-opt" data-mon-new="templates">' + ICONS.templates + '<span>' + esc(t('monPopApplyTpl')) + '</span></button>';
+  }
+
+  function goalMenuPopoverHtml(item) {
+    var decDisabled = item.count <= 0;
+    var step = item.step || 1;
+    return '<div class="pop-head">' + esc(clip(item.label, 18)) + '</div>' +
+      '<button type="button" class="pop-opt" data-mon-pop-act="goal-dec" data-id="' + esc(item.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + '>' + ICONS.minus + '<span>' + esc(t('monActDecStep', { step: step })) + '</span></button>' +
+      '<button type="button" class="pop-opt" data-mon-pop-act="goal-open-edit" data-id="' + esc(item.id) + '">' + ICONS.pencil + '<span>' + esc(t('monActEditGoal')) + '</span></button>' +
+      '<div class="pop-sep"></div>' +
+      '<button type="button" class="pop-opt danger" data-mon-pop-act="goal-del" data-id="' + esc(item.id) + '">' + ICONS.trash + '<span>' + esc(t('monActDelete')) + '</span></button>';
+  }
+
+  function trackerMenuPopoverHtml(item) {
+    if (item.archived) {
+      return '<div class="pop-head">' + esc(clip(item.name, 18)) + '</div>' +
+        '<button type="button" class="pop-opt" data-mon-pop-act="trk-restore" data-id="' + esc(item.id) + '">' + ICONS.play + '<span>' + esc(t('monActRestore')) + '</span></button>' +
+        '<div class="pop-sep"></div>' +
+        '<button type="button" class="pop-opt danger" data-mon-pop-act="trk-del" data-id="' + esc(item.id) + '">' + ICONS.trash + '<span>' + esc(t('monActDelete')) + '</span></button>';
+    }
+    var isDown = item.mode === 'down';
+    var isPaused = !isDown && item.status === 'paused';
+    return '<div class="pop-head">' + esc(clip(item.name, 18)) + '</div>' +
+      (!isDown
+        ? '<button type="button" class="pop-opt" data-mon-pop-act="trk-toggle-pause" data-id="' + esc(item.id) + '">' + (isPaused ? ICONS.play : ICONS.pause) + '<span>' + esc(isPaused ? t('monActResume') : t('monActPause')) + '</span></button>'
+        : '') +
+      '<button type="button" class="pop-opt" data-mon-pop-act="trk-open-edit" data-id="' + esc(item.id) + '">' + ICONS.pencil + '<span>' + esc(t('monActEditTrk')) + '</span></button>' +
+      '<button type="button" class="pop-opt" data-mon-pop-act="trk-archive" data-id="' + esc(item.id) + '">' + ICONS.archive + '<span>' + esc(t('monActArchive')) + '</span></button>' +
+      '<div class="pop-sep"></div>' +
+      '<button type="button" class="pop-opt danger" data-mon-pop-act="trk-del" data-id="' + esc(item.id) + '">' + ICONS.trash + '<span>' + esc(t('monActDelete')) + '</span></button>';
+  }
+
   function renderMonitors() {
     if (!els.monitorsPanel) return;
     var prevBody = els.monitorsPanel.querySelector('.bt-mon-body');
@@ -4523,8 +4740,10 @@
     var gm = state.goalMonitor || defaultGoalMonitor();
     var trk = state.trackerMonitor || defaultTrackerMonitor();
     var today = todayIso();
+    var isTabs = state.layoutMode === 'tabs';
+    var monExpanded = isTabs || !state.monitorsCollapsed;
 
-    els.monitorsPanel.classList.toggle('is-collapsed', !!state.monitorsCollapsed);
+    els.monitorsPanel.classList.toggle('is-collapsed', !isTabs && !!state.monitorsCollapsed);
 
     var goalDoneCount = 0;
     gm.items.forEach(function (it) {
@@ -4554,15 +4773,20 @@
 
     var html = '';
     html += '<div class="bt-mon-bar">' +
-      '<button type="button" class="bt-mon-bar-toggle" data-mon-action="toggle-panel" aria-expanded="' + (!state.monitorsCollapsed ? 'true' : 'false') + '" title="' + esc(state.monitorsCollapsed ? t('monPanelExpand') : t('monPanelCollapse')) + '">' +
-        '<span class="bt-mon-chev' + (state.monitorsCollapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
-        '<span class="bt-mon-bar-title">' + esc(t('monPanelTitle')) + '</span>' +
-        '<span class="bt-mon-bar-summary">' + summaryParts.join(' · ') + '</span>' +
-      '</button>' +
-      '<button type="button" id="monTplBtn" class="bt-mon-tpl-btn bt-mon-edit-only" data-mon-action="open-templates" data-popover-anchor="monitorTemplates" title="' + esc(t('monTplTip')) + '">' + esc(t('monTplBtn')) + '</button>' +
+      (isTabs
+        ? '<div class="bt-mon-bar-toggle is-static">' +
+            '<span class="bt-mon-bar-title">' + esc(t('monPanelTitle')) + '</span>' +
+            '<span class="bt-mon-bar-summary">' + summaryParts.join(' · ') + '</span>' +
+          '</div>'
+        : '<button type="button" class="bt-mon-bar-toggle" data-mon-action="toggle-panel" aria-expanded="' + (!state.monitorsCollapsed ? 'true' : 'false') + '" title="' + esc(state.monitorsCollapsed ? t('monPanelExpand') : t('monPanelCollapse')) + '">' +
+            '<span class="bt-mon-chev' + (state.monitorsCollapsed ? ' is-collapsed' : '') + '">' + ICONS.chevMini + '</span>' +
+            '<span class="bt-mon-bar-title">' + esc(t('monPanelTitle')) + '</span>' +
+            '<span class="bt-mon-bar-summary">' + summaryParts.join(' · ') + '</span>' +
+          '</button>') +
+      '<button type="button" id="monNewBtn" class="bt-mon-new-btn bt-mon-edit-only" data-mon-action="open-new-menu" data-popover-anchor="monNew" title="' + esc(t('monNewTip')) + '">' + esc(t('monNewBtn')) + '</button>' +
     '</div>';
 
-    if (!state.monitorsCollapsed) {
+    if (monExpanded) {
       var bothEmpty = gm.items.length === 0 && trk.items.length === 0 && !monGoalEditor && !monTrkEditor && !monTitleEditor;
       html += '<div class="bt-mon-body">';
 
@@ -4572,11 +4796,7 @@
           '<div class="bt-mon-guide-actions">' +
             (state.locked
               ? '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-unlock">' + esc(t('monEmptyGuideUnlock')) + '</button>'
-              : '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-templates" data-popover-anchor="monitorTemplates">' + esc(t('monEmptyGuideTpl')) + '</button>' +
-                '<div class="bt-mon-guide-links">' +
-                  '<button type="button" class="bt-mon-guide-link" data-mon-action="goal-open-add">' + esc(t('monEmptyGuideAddGoal')) + '</button>' +
-                  '<button type="button" class="bt-mon-guide-link" data-mon-action="trk-open-add">' + esc(t('monEmptyGuideAddTrk')) + '</button>' +
-                '</div>') +
+              : '<button type="button" class="bt-mon-guide-btn" data-mon-action="guide-templates" data-popover-anchor="monNew">' + esc(t('monEmptyGuideTpl')) + '</button>') +
           '</div>' +
         '</div>' +
         '</div>';
@@ -4585,6 +4805,7 @@
           var nextBodyEmpty = els.monitorsPanel.querySelector('.bt-mon-body');
           if (nextBodyEmpty) nextBodyEmpty.scrollTop = prevScrollTop;
         }
+        renderMainTabs();
         return;
       }
 
@@ -4601,7 +4822,6 @@
           '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
             '<button type="button" class="bt-mon-icon-btn" data-mon-action="goal-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
-            '<button type="button" class="bt-mon-add-btn" data-mon-action="goal-open-add" title="' + esc(t('monAddGoalTip')) + '">' + ICONS.plus + '<span>' + esc(t('monAddGoal')) + '</span></button>' +
           '</div>' +
         '</div>';
       }
@@ -4635,10 +4855,13 @@
             '</div>' +
             '<div class="bt-mon-goal-right">' +
               '<span class="bt-mon-goal-ratio">' + it.count + ' / ' + it.target + (it.unit ? '<span class="bt-mon-unit">' + esc(it.unit) + '</span>' : '') + '</span>' +
-              '<button type="button" class="bt-mon-step-btn' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="goal-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="' + esc(t('monStepDec', { step: it.step })) + '">−</button>' +
+              (state.locked
+                ? '<button type="button" class="bt-mon-step-btn bt-mon-dec-hover' + (decDisabled ? ' is-disabled' : '') + '" data-mon-action="goal-dec" data-id="' + esc(it.id) + '"' + (decDisabled ? ' disabled aria-disabled="true"' : '') + ' title="' + esc(t('monStepDec', { step: it.step })) + '">−</button>'
+                : '') +
               '<button type="button" class="bt-mon-step-btn plus" data-mon-action="goal-inc" data-id="' + esc(it.id) + '" title="' + esc(t('monStepInc', { step: it.step })) + '">+</button>' +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="goal-open-edit" data-id="' + esc(it.id) + '" title="' + esc(t('monEditGoalTip')) + '">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="goal-del" data-id="' + esc(it.id) + '" title="' + esc(t('monDelGoalTip')) + '">' + ICONS.close + '</button>' +
+              (!state.locked
+                ? '<button type="button" class="bt-mon-more-menu-btn bt-mon-edit-only" data-mon-action="open-goal-menu" data-id="' + esc(it.id) + '" data-popover-anchor="goalMenu" title="' + esc(t('monMoreAria')) + '" aria-label="' + esc(t('monMoreAria')) + '">' + ICONS.moreDots + '</button>'
+                : '') +
             '</div>' +
           '</div>';
         });
@@ -4662,7 +4885,6 @@
           '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
             '<button type="button" class="bt-mon-icon-btn" data-mon-action="trk-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
-            '<button type="button" class="bt-mon-add-btn" data-mon-action="trk-open-add" title="' + esc(t('monAddTrkTip')) + '">' + ICONS.plus + '<span>' + esc(t('monAddTrk')) + '</span></button>' +
           '</div>' +
         '</div>';
       }
@@ -4681,7 +4903,6 @@
           var isDown = item.mode === 'down';
           var isPaused = !isDown && item.status === 'paused';
           var pill = trackerPillInfo(item, today);
-          var catTag = item.category ? '<span class="bt-mon-cat-pill c-' + item.color + '">' + esc(item.category) + '</span>' : '';
           var tip = item.name + (item.category ? (' [' + item.category + ']') : '') + ' · ' + (isDown
             ? t('monTipDownDate', { date: item.date })
             : t('monTipUpDate', { date: item.date, status: isPaused ? t('monPausedSuffix') : t('monActiveSuffix') }));
@@ -4690,16 +4911,12 @@
             '<div class="bt-mon-trk-info">' +
               '<span class="bt-mon-dot c-' + item.color + (isPaused ? ' is-paused' : '') + '"></span>' +
               '<span class="bt-mon-trk-name">' + esc(item.name) + '</span>' +
-              catTag +
             '</div>' +
             '<div class="bt-mon-trk-right">' +
               '<span class="bt-mon-day-pill' + pill.stateClass + '">' + esc(pill.text) + '</span>' +
-              (!isDown
-                ? '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-toggle-pause" data-id="' + esc(item.id) + '" title="' + esc(isPaused ? t('monResumeTip') : t('monPauseTip')) + '">' + esc(isPaused ? t('monResume') : t('monPause')) + '</button>'
+              (!state.locked
+                ? '<button type="button" class="bt-mon-more-menu-btn bt-mon-edit-only" data-mon-action="open-trk-menu" data-id="' + esc(item.id) + '" data-popover-anchor="trkMenu" title="' + esc(t('monMoreAria')) + '" aria-label="' + esc(t('monMoreAria')) + '">' + ICONS.moreDots + '</button>'
                 : '') +
-              '<button type="button" class="bt-mon-icon-btn bt-mon-edit-only" data-mon-action="trk-open-edit" data-id="' + esc(item.id) + '" title="' + esc(t('monEditTrkTip')) + '">' + ICONS.pencil + '</button>' +
-              '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-archive" data-id="' + esc(item.id) + '" title="' + esc(t('monArchiveTip')) + '">' + esc(t('monArchiveBtn')) + '</button>' +
-              '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(item.id) + '" title="' + esc(t('monDelTrkTip')) + '">' + ICONS.close + '</button>' +
             '</div>' +
           '</div>';
         });
@@ -4719,17 +4936,16 @@
             html += '<div class="bt-mon-archived-list">';
             archivedTrackers.forEach(function (ait) {
               var apill = trackerPillInfo(ait, today);
-              var acat = ait.category ? '<span class="bt-mon-cat-pill c-' + ait.color + '">' + esc(ait.category) + '</span>' : '';
               html += '<div class="bt-mon-trk-row is-archived">' +
                 '<div class="bt-mon-trk-info">' +
                   '<span class="bt-mon-dot c-' + ait.color + '"></span>' +
                   '<span class="bt-mon-trk-name">' + esc(ait.name) + '</span>' +
-                  acat +
                 '</div>' +
                 '<div class="bt-mon-trk-right">' +
                   '<span class="bt-mon-day-pill is-archived">' + esc(apill.text) + '</span>' +
-                  '<button type="button" class="bt-mon-status-btn bt-mon-edit-only" data-mon-action="trk-restore" data-id="' + esc(ait.id) + '" title="' + esc(t('monRestoreTip')) + '">' + esc(t('monRestoreBtn')) + '</button>' +
-                  '<button type="button" class="bt-mon-icon-btn danger bt-mon-edit-only" data-mon-action="trk-del" data-id="' + esc(ait.id) + '" title="' + esc(t('monDelArchTip')) + '">' + ICONS.close + '</button>' +
+                  (!state.locked
+                    ? '<button type="button" class="bt-mon-more-menu-btn bt-mon-edit-only" data-mon-action="open-trk-menu" data-id="' + esc(ait.id) + '" data-popover-anchor="trkMenu" title="' + esc(t('monMoreAria')) + '" aria-label="' + esc(t('monMoreAria')) + '">' + ICONS.moreDots + '</button>'
+                    : '') +
                 '</div>' +
               '</div>';
             });
@@ -4750,6 +4966,7 @@
       var nextBody = els.monitorsPanel.querySelector('.bt-mon-body');
       if (nextBody) nextBody.scrollTop = prevScrollTop;
     }
+    renderMainTabs();
   }
 
   function monitorTemplatesPopoverHtml() {
@@ -5028,8 +5245,56 @@
     var action = btn.getAttribute('data-mon-action');
     var id = btn.getAttribute('data-id');
 
+    if (action === 'open-new-menu' || action === 'guide-templates') {
+      event.stopPropagation();
+      if (state.locked) return;
+      var anchorEl = action === 'guide-templates' ? ($('monNewBtn') || btn) : btn;
+      var anchorKey = 'monNew';
+      if (isPopoverOpen() && popoverAnchorKey === anchorKey) {
+        closePopover();
+        return;
+      }
+      openPopover(
+        action === 'guide-templates' ? monitorTemplatesPopoverHtml() : monitorNewMenuPopoverHtml(),
+        anchorEl,
+        anchorKey
+      );
+      return;
+    }
+    if (action === 'open-goal-menu') {
+      event.stopPropagation();
+      if (state.locked) return;
+      var gItem = goalItemById(id);
+      if (!gItem) return;
+      var gKey = 'goalMenu:' + id;
+      if (isPopoverOpen() && popoverAnchorKey === gKey) {
+        closePopover();
+        return;
+      }
+      openPopover(goalMenuPopoverHtml(gItem), btn, gKey);
+      return;
+    }
+    if (action === 'open-trk-menu') {
+      event.stopPropagation();
+      if (state.locked) return;
+      var tItem = trackerItemById(id);
+      if (!tItem) return;
+      var tKey = 'trkMenu:' + id;
+      if (isPopoverOpen() && popoverAnchorKey === tKey) {
+        closePopover();
+        return;
+      }
+      openPopover(trackerMenuPopoverHtml(tItem), btn, tKey);
+      return;
+    }
+
+    executeMonitorAction(action, id, btn);
+  }
+
+  function executeMonitorAction(action, id, btn) {
     /* Allowed in both locked & unlocked states */
     if (action === 'toggle-panel') {
+      if (state.layoutMode === 'tabs') return;
       state.monitorsCollapsed = !state.monitorsCollapsed;
       if (state.monitorsCollapsed) {
         monGoalEditor = null;
@@ -5115,17 +5380,6 @@
     /* Require unlocked state below */
     if (state.locked) return;
 
-    if (action === 'open-templates' || action === 'guide-templates') {
-      event.stopPropagation();
-      var tplAnchor = action === 'guide-templates' ? ($('monTplBtn') || btn) : btn;
-      if (isPopoverOpen() && popoverAnchor === tplAnchor) {
-        closePopover();
-        return;
-      }
-      popoverAnchor = tplAnchor;
-      openPopover(monitorTemplatesPopoverHtml(), tplAnchor);
-      return;
-    }
     if (action === 'goal-edit-title') {
       monGoalEditor = null;
       monTrkEditor = null;
@@ -5153,6 +5407,9 @@
     }
 
     if (action === 'goal-open-add') {
+      if (isPopoverOpen()) closePopover();
+      var expandGoalSave = state.monitorsCollapsed || state.goalMonitor.collapsed;
+      state.monitorsCollapsed = false;
       state.goalMonitor.collapsed = false;
       monTrkEditor = null;
       monTitleEditor = null;
@@ -5167,6 +5424,7 @@
         color: 'blue',
         expanded: false
       };
+      if (expandGoalSave) save();
       renderMonitors();
       focusElement('monGoalLabelInput');
       return;
@@ -5174,6 +5432,9 @@
     if (action === 'goal-open-edit') {
       var editItem = goalItemById(id);
       if (!editItem) return;
+      if (isPopoverOpen()) closePopover();
+      state.monitorsCollapsed = false;
+      state.goalMonitor.collapsed = false;
       monTrkEditor = null;
       monTitleEditor = null;
       monGoalEditor = {
@@ -5244,6 +5505,9 @@
     }
 
     if (action === 'trk-open-add') {
+      if (isPopoverOpen()) closePopover();
+      var expandTrkSave = state.monitorsCollapsed || state.trackerMonitor.collapsed;
+      state.monitorsCollapsed = false;
       state.trackerMonitor.collapsed = false;
       monGoalEditor = null;
       monTitleEditor = null;
@@ -5256,6 +5520,7 @@
         color: 'blue',
         expanded: false
       };
+      if (expandTrkSave) save();
       renderMonitors();
       focusElement('monTrkNameInput');
       return;
@@ -5263,6 +5528,9 @@
     if (action === 'trk-open-edit') {
       var editTrk = trackerItemById(id);
       if (!editTrk) return;
+      if (isPopoverOpen()) closePopover();
+      state.monitorsCollapsed = false;
+      state.trackerMonitor.collapsed = false;
       monGoalEditor = null;
       monTitleEditor = null;
       monTrkEditor = {
@@ -5486,12 +5754,14 @@
         addingSubFor = null;
       }
       state.monitorsCollapsed = false;
+      if (state.layoutMode === 'tabs') {
+        state.activeTab = 'monitor';
+      }
       save();
       renderAll();
-      var tplAnchor = $('monTplBtn');
-      if (tplAnchor) {
-        popoverAnchor = tplAnchor;
-        openPopover(monitorTemplatesPopoverHtml(), tplAnchor);
+      var newAnchor = $('monNewBtn');
+      if (newAnchor) {
+        openPopover(monitorTemplatesPopoverHtml(), newAnchor, 'monNew');
       }
       return;
     }

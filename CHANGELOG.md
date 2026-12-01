@@ -5,6 +5,20 @@ Built incrementally on top of the original **BlueTodo 1.3.5** (by andrew, open-s
 
 ---
 
+## [v1.7.0] - 2026-12-02
+
+### 中文
+- **双布局自由切换**：设置页新增「界面布局」选项，支持 **上下分栏（默认）**（待办紧贴输入框、目标与追踪沉底并设 `40vh` 独立滚动）与 **双页切换**（顶部两段式胶囊页签专注切换，自动展开监控内容并实时显示待办未完成数与追踪条目总数）。
+- **监控区去套娃减法重构**：移除外框、分组框及条目卡片的多层边框与阴影，改为极简平铺与极细分割线；合并原分散按钮为解锁态唯一 **「+ 新建 ▾」** 入口，并将低频操作收进每行右侧 **「···」** 渐进式弹出菜单（锁定态每日目标悬停显露「−」）。
+- **上下字号统一与全场景双语适配**：将每日目标与天数追踪条目文字阶梯完全对齐上方待办列表（含四档字号与 2 倍视障放大模式），同步修复跨布局新手第 3 步选模板跳转与横栏模式容器隐藏，补齐全部中英双语词条且不破坏老版本数据迁移。
+
+### English
+- **Dual-Layout Modes**: Added a **Layout** selector in Settings with **Split View (Default)** (task list sits directly under the quick-add input while tracking docks below at up to `40vh` with independent scroll) and **Tabbed View** (segmented top pills switching cleanly between *Tasks* and *Goals & Trackers* with live counts).
+- **Flat Monitor Decluttering & Progressive Disclosure**: Stripped multi-layer nested borders and shadows into clean hairline sections; unified creation into a single unlocked **+ New ▾** popover menu and tucked low-frequency row actions into **···** popovers (with hover-reveal `−` for locked daily goals).
+- **Unified Typography Tiers & Bilingual Parity**: Aligned goal and tracker typography scales across all 4 font sizes (including 2x Accessibility XL) to match the task list above without overflowing 380px width, updated onboarding step 3 across layouts, and completed all EN/ZH localization keys.
+
+---
+
 ## [v1.6.0] - 2026-12-01
 
 ### 中文
