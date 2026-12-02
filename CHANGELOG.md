@@ -5,6 +5,22 @@ Built incrementally on top of the original **BlueTodo 1.3.5** (by andrew, open-s
 
 ---
 
+## [v1.8.0] - 2026-12-02
+
+### 中文
+- **6 款渐变皮肤切换（含极夜暗黑模式）**：设置页顶部新增 6 款主题皮肤即时预览切换 —— **晴空蓝（默认） / 薄荷青 / 日落橘 / 星云紫 / 樱花粉 / 极夜暗黑**；`midnight` 暗黑主题启用原生 `color-scheme: dark` 与高对比度表面配色，全面适配主面板、横栏、弹窗与滚动条。
+- **板块独立钉选至横栏（收纳也可直接操作）**：在「待办清单」「每日目标」「天数追踪」三个区块新增独立小钉子按钮（锁定态也可直接点击）。钉选后收起为横栏时可直接查看并交互：目标胶囊支持不展开窗口直接点 `+` 打卡（滚轮横向滚动），待办条支持直接勾选与显示剩余数，追踪胶囊实时显示 `Day N / 剩 N 天`。
+- **上下分栏可拖拽高度分割条**：默认「上下分栏」布局中间新增可拖拽分割条，支持自由调节待办区与监控区高度比例并自动持久化，双击一键重置默认比例；继续保留「双页切换」双板块模式。
+- **开源 C# 轻量宿主重写 + 四边四角自由缩放**：在 `src/` 目录开源全新 WinForms + WebView2 桌面宿主（`app/BlueTodo.exe`，零外部依赖编译），支持四边/四角无边框平滑缩放（尺寸限制 `340×460` ~ `620×920`，横栏模式锁定高度仅允许左右拉宽并与展开宽度同步持久化至 `window.ini`），并启用 **Per-Monitor V2 高分屏 DPI 感知**（125%/150%/200% 缩放锐利清晰），100% 兼容原有协议与数据。
+
+### English
+- **6 Gradient Themes (Including Midnight Dark Mode)**: Added 6 live-preview theme swatches at the top of Settings — **Sky Blue (Default), Mint, Sunset, Lavender, Sakura, and Midnight Dark** (`color-scheme: dark` with high-contrast surfaces across the main panel, compact bar, modals, and scrollbars).
+- **Pin Sections to Compact Bar**: Added independent section pin buttons on **Tasks**, **Daily Goals**, and **Day Trackers** (clickable even while locked). When collapsed into the compact bar, pinned goals render as scrollable capsules with direct `+` check-in buttons, pinned tasks allow direct check-off with remaining count, and pinned trackers display live `Day N` / countdown badges.
+- **Draggable Split Divider**: Added a smooth vertical drag divider between Tasks and Goals & Trackers in the default Split View (persisted automatically, double-click resets to default), while keeping the 2-Tab focus mode available in Settings.
+- **Open-Source C# Host & 8-Direction Free Resize**: Rewrote the Windows WinForms + WebView2 host from scratch under `src/` (`app/BlueTodo.exe`), enabling native 8-direction borderless window resizing (`340×460` to `620×920`, horizontal-only resize in compact bar mode synced and persisted in `window.ini`), **Per-Monitor V2 HiDPI awareness** for crisp text at 125%–200% scaling, and 100% WebMessage & data compatibility.
+
+---
+
 ## [v1.7.0] - 2026-12-02
 
 ### 中文

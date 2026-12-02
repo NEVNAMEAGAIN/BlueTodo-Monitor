@@ -3,7 +3,18 @@
 
   var HOST = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
   var STORAGE_KEY = 'bluetodo.state.v1';
-  var APP_VERSION = '1.7.0';
+  var APP_VERSION = '1.8.0';
+  var COMPACT_PINS = ['', 'todo', 'goals', 'trackers'];
+  var THEME_MODES = ['sky', 'mint', 'sunset', 'lavender', 'sakura', 'midnight'];
+  var THEME_LIST = [
+    { id: 'sky', key: 'themeSky' },
+    { id: 'mint', key: 'themeMint' },
+    { id: 'sunset', key: 'themeSunset' },
+    { id: 'lavender', key: 'themeLavender' },
+    { id: 'sakura', key: 'themeSakura' },
+    { id: 'midnight', key: 'themeMidnight' }
+  ];
+  var DEFAULT_SPLIT_RATIO = 0.38;
   var CHANGELOG_URLS = [
     'https://raw.githubusercontent.com/bray8en-ux/BlueTodo-Monitor/main/CHANGELOG.md',
     'https://cdn.jsdelivr.net/gh/bray8en-ux/BlueTodo-Monitor@main/CHANGELOG.md'
@@ -310,6 +321,14 @@
       fontNormal: '标准',
       fontLarge: '大',
       fontXlarge: '视障人士',
+      setThemeTitle: '外观皮肤',
+      setThemeDesc: '6 款渐变配色，支持极夜深色模式',
+      themeSky: '晴空蓝',
+      themeMint: '薄荷青',
+      themeSunset: '日落橘',
+      themeLavender: '星云紫',
+      themeSakura: '樱花粉',
+      themeMidnight: '极夜黑',
       setLayoutTitle: '界面布局',
       setLayoutSplit: '上下分栏（默认）',
       setLayoutSplitDesc: '上半部分待办，下半部分目标与追踪，一屏同看',
@@ -318,6 +337,15 @@
       mainTabsAria: '主视图切换',
       mainTabTodo: '待办清单',
       mainTabMonitor: '目标与追踪',
+      splitResizeTip: '拖拽调节上下区域高度，双击恢复默认',
+      secPinTip: '钉到横栏：收纳时也可见',
+      secUnpinTip: '取消钉到横栏（恢复默认横栏）',
+      cbPinGoalPlusTip: '直接 +{step}',
+      cbPinGoalEmpty: '暂无每日目标',
+      cbPinTrkEmpty: '暂无运行中的追踪',
+      cbPinTodoCheckTip: '完成此待办',
+      cbPinTodoLeft: '余 {n}',
+      cbPinTodoDoneAll: '全部待办已完成',
       setCloseTitle: '点击 × 时',
       setCloseDesc: '选择关闭按钮的行为；最小化到托盘后可从托盘图标重新打开',
       closeOptTray: '最小化到托盘',
@@ -686,6 +714,14 @@
       fontNormal: 'Std',
       fontLarge: 'L',
       fontXlarge: 'XL',
+      setThemeTitle: 'Theme',
+      setThemeDesc: '6 gradient palettes including Midnight dark mode',
+      themeSky: 'Sky Blue',
+      themeMint: 'Mint Teal',
+      themeSunset: 'Sunset',
+      themeLavender: 'Lavender',
+      themeSakura: 'Sakura',
+      themeMidnight: 'Midnight',
       setLayoutTitle: 'Layout',
       setLayoutSplit: 'Split View (Default)',
       setLayoutSplitDesc: 'Tasks above, goals & trackers below in one view',
@@ -694,6 +730,15 @@
       mainTabsAria: 'View switcher',
       mainTabTodo: 'Tasks',
       mainTabMonitor: 'Goals & Trackers',
+      splitResizeTip: 'Drag to resize sections, double-click to reset',
+      secPinTip: 'Pin to compact bar',
+      secUnpinTip: 'Unpin from compact bar',
+      cbPinGoalPlusTip: 'Add +{step}',
+      cbPinGoalEmpty: 'No daily goals',
+      cbPinTrkEmpty: 'No active trackers',
+      cbPinTodoCheckTip: 'Complete task',
+      cbPinTodoLeft: '{n} left',
+      cbPinTodoDoneAll: 'All tasks done',
       setCloseTitle: 'On × Click',
       setCloseDesc: 'Choose close button behavior; reopen from system tray when minimized',
       closeOptTray: 'Minimize to Tray',
@@ -879,6 +924,8 @@
 
   var ICONS = {
     check: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    checkMini: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    pinMini: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M15.5 3.5l5 5-1.8 1.1-2.5 2.5.4 3.4-1.8 1.8-4-4-4.8 4.8L4.6 16.7l4.8-4.8-4-4L7.2 6l3.4.4 2.5-2.5 2.4-.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
     subcheck: '<svg width="7" height="7" viewBox="0 0 24 24" fill="none"><path d="M20 6L9 17l-5-5" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chev: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     chevMini: '<svg class="chev-mini" width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -937,6 +984,8 @@
   var bootUpdateScheduled = false;
   var rolloverTimer = null;
   var lastObservedDate = '';
+  var splitDragState = null;
+  var hostCaps = { resize: false, minW: 340, minH: 460, maxW: 620, maxH: 920 };
 
   var TAG_COLORS = {
     blue: '#2563EB',
@@ -1223,6 +1272,9 @@
       fontSize: 'normal',
       layoutMode: 'split',
       activeTab: 'todo',
+      theme: 'sky',
+      splitRatio: DEFAULT_SPLIT_RATIO,
+      compactPin: '',
       weekReview: false,
       closeAction: 'tray',
       monitorsCollapsed: false,
@@ -1315,8 +1367,27 @@
     out.showDone = input.showDone !== false;
     out.addTag = typeof input.addTag === 'string' && tagIds[input.addTag] ? input.addTag : (out.tags[0] ? out.tags[0].id : null);
     out.fontSize = ['small', 'normal', 'large', 'xlarge'].indexOf(input.fontSize) >= 0 ? input.fontSize : 'normal';
-    out.layoutMode = (input.layoutMode === 'split' || input.layoutMode === 'tabs') ? input.layoutMode : 'split';
-    out.activeTab = (input.activeTab === 'todo' || input.activeTab === 'monitor') ? input.activeTab : 'todo';
+    if (input.layoutMode === 'split' || input.layoutMode === 'tabs') {
+      out.layoutMode = input.layoutMode;
+      out.activeTab = input.activeTab === 'monitor' ? 'monitor' : 'todo';
+    } else if (input.activeView === 'todo') {
+      out.layoutMode = 'tabs';
+      out.activeTab = 'todo';
+    } else if (input.activeView === 'goals' || input.activeView === 'trackers') {
+      out.layoutMode = 'tabs';
+      out.activeTab = 'monitor';
+    } else {
+      out.layoutMode = 'split';
+      out.activeTab = input.activeTab === 'monitor' ? 'monitor' : 'todo';
+    }
+    out.theme = THEME_MODES.indexOf(input.theme) >= 0 ? input.theme : 'sky';
+    var rawRatio = typeof input.splitRatio === 'number' ? input.splitRatio : parseFloat(input.splitRatio);
+    if (typeof rawRatio === 'number' && !isNaN(rawRatio) && isFinite(rawRatio)) {
+      out.splitRatio = Math.max(0.25, Math.min(0.72, Math.round(rawRatio * 1000) / 1000));
+    } else {
+      out.splitRatio = DEFAULT_SPLIT_RATIO;
+    }
+    out.compactPin = COMPACT_PINS.indexOf(input.compactPin) >= 0 ? input.compactPin : '';
     out.weekReview = input.weekReview === true;
     out.closeAction = input.closeAction === 'exit' ? 'exit' : 'tray';
     out.monitorsCollapsed = input.monitorsCollapsed === true;
@@ -1377,8 +1448,7 @@
     els.subtitle = $('subtitle');
     els.compactBtn = $('compactBtn');
     els.compactBar = $('compactBar');
-    els.cbTodo = $('cbTodo');
-    els.cbDone = $('cbDone');
+    els.cbMain = $('cbMain');
     els.cbExpand = $('cbExpand');
     els.settingsBtn = $('settingsBtn');
     els.settings = $('settings');
@@ -1389,11 +1459,13 @@
     els.closeBtn = $('closeBtn');
     els.filters = $('filters');
     els.manageTagsBtn = $('manageTagsBtn');
+    els.pinTodoSecBtn = $('pinTodoSecBtn');
     els.newTask = $('newTask');
     els.addTagBtn = $('addTagBtn');
     els.addImages = $('addImages');
     els.mainTabs = $('mainTabs');
     els.todoPane = $('todoPane');
+    els.splitResizer = $('splitResizer');
     els.monitorsPanel = $('monitorsPanel');
     els.list = $('list');
     els.pnum = $('pnum');
@@ -1536,6 +1608,19 @@
       showToast(message.slice(14) || t('setDataDirErr'));
     } else if (message === 'export-request') {
       post('export:' + JSON.stringify(state));
+    } else if (message.indexOf('host-caps:') === 0) {
+      var caps = null;
+      try { caps = JSON.parse(message.slice(10)); } catch (err) { caps = null; }
+      if (caps && typeof caps === 'object') {
+        hostCaps.resize = caps.resize === true;
+        if (typeof caps.minW === 'number') hostCaps.minW = caps.minW;
+        if (typeof caps.minH === 'number') hostCaps.minH = caps.minH;
+        if (typeof caps.maxW === 'number') hostCaps.maxW = caps.maxW;
+        if (typeof caps.maxH === 'number') hostCaps.maxH = caps.maxH;
+        if (document.body) {
+          document.body.classList.toggle('can-resize', !!hostCaps.resize);
+        }
+      }
     }
   }
 
@@ -1742,6 +1827,27 @@
 
     els.compactBtn.addEventListener('click', enterCompact);
     els.cbExpand.addEventListener('click', exitCompact);
+    els.compactBar.addEventListener('click', function (event) {
+      var cbBtn = event.target.closest('[data-cb-action]');
+      if (!cbBtn) return;
+      event.stopPropagation();
+      var cbAct = cbBtn.getAttribute('data-cb-action');
+      var cbId = cbBtn.getAttribute('data-id');
+      if (cbAct === 'goal-inc' && cbId) {
+        executeMonitorAction('goal-inc', cbId, cbBtn);
+      } else if (cbAct === 'todo-toggle' && cbId) {
+        toggleTask(cbId);
+      }
+    });
+    els.compactBar.addEventListener('wheel', function (event) {
+      if (!els.cbMain) return;
+      var strip = event.target.closest('.cb-strip') || els.cbMain.querySelector('.cb-strip');
+      if (!strip || strip.scrollWidth <= strip.clientWidth) return;
+      if (Math.abs(event.deltaY) >= Math.abs(event.deltaX) && event.deltaY !== 0) {
+        strip.scrollLeft += event.deltaY;
+        event.preventDefault();
+      }
+    }, { passive: false });
     els.compactBar.addEventListener('mousedown', function (event) {
       if (event.button !== 0) return;
       if (event.target.closest('button')) return;
@@ -1750,6 +1856,24 @@
     els.compactBar.addEventListener('dblclick', function (event) {
       if (event.target.closest('button')) return;
       exitCompact();
+    });
+    if (els.app) {
+      els.app.addEventListener('click', function (event) {
+        var secPinBtn = event.target.closest('[data-pin-sec]');
+        if (secPinBtn) {
+          event.stopPropagation();
+          toggleCompactPin(secPinBtn.getAttribute('data-pin-sec'));
+        }
+      });
+    }
+
+    document.addEventListener('mousedown', function (event) {
+      if (event.button !== 0 || !hostCaps.resize) return;
+      var edge = event.target.closest('[data-resize-edge]');
+      if (!edge) return;
+      event.preventDefault();
+      event.stopPropagation();
+      post('resize-edge:' + edge.getAttribute('data-resize-edge'));
     });
 
     els.settingsBtn.addEventListener('click', openSettings);
@@ -1818,6 +1942,16 @@
         save();
         renderLayout();
         if (nextTab === 'monitor') renderMonitors();
+      });
+    }
+
+    if (els.splitResizer) {
+      els.splitResizer.addEventListener('mousedown', startSplitResize);
+      els.splitResizer.addEventListener('dblclick', function (event) {
+        event.preventDefault();
+        state.splitRatio = DEFAULT_SPLIT_RATIO;
+        applySplitRatio();
+        save();
       });
     }
 
@@ -1962,6 +2096,11 @@
     if (ctrl && !event.altKey && event.key.toLowerCase() === 'n') {
       if (!state.locked) {
         event.preventDefault();
+        if (state.layoutMode === 'tabs' && state.activeTab === 'monitor') {
+          state.activeTab = 'todo';
+          save();
+          renderLayout();
+        }
         els.newTask.focus();
       }
       return;
@@ -2148,6 +2287,7 @@
     if (els.closeBtn) {
       els.closeBtn.title = state.closeAction === 'exit' ? t('closeExit') : t('closeTray');
     }
+    applyTheme();
     applyFontLevel();
     renderLayout();
     renderHeader();
@@ -2159,10 +2299,76 @@
     renderMonitors();
     renderList();
     renderFooter();
+    renderCompactPinButtons();
     if (compactMode) renderCompact();
     if (historyOpen) renderHistory();
     if (settingsOpen) renderSettings();
     if (onboardingOpen) renderOnboarding();
+  }
+
+  function applyTheme() {
+    var theme = THEME_MODES.indexOf(state.theme) >= 0 ? state.theme : 'sky';
+    if (document.body) {
+      document.body.setAttribute('data-theme', theme);
+    }
+  }
+
+  function applySplitRatio() {
+    if (!els.monitorsPanel) return;
+    var ratio = typeof state.splitRatio === 'number' && !isNaN(state.splitRatio) ? state.splitRatio : DEFAULT_SPLIT_RATIO;
+    ratio = Math.max(0.25, Math.min(0.72, ratio));
+    els.monitorsPanel.style.setProperty('--mon-split-pct', (ratio * 100).toFixed(1) + '%');
+  }
+
+  function stopSplitResize() {
+    if (!splitDragState) return;
+    window.removeEventListener('mousemove', onSplitResizeMove);
+    window.removeEventListener('mouseup', onSplitResizeUp);
+    window.removeEventListener('blur', onSplitResizeUp);
+    if (document.body) document.body.classList.remove('is-resizing');
+    splitDragState = null;
+  }
+
+  function onSplitResizeMove(event) {
+    if (!splitDragState || !els.monitorsPanel) return;
+    var availH = splitDragState.availH;
+    if (availH <= 0) return;
+    var monH = splitDragState.bottomBound - event.clientY;
+    var rawRatio = monH / availH;
+    var minByMon = Math.min(0.72, 110 / availH);
+    var maxByTodo = Math.max(0.25, (availH - 110) / availH);
+    var low = Math.max(0.25, minByMon);
+    var high = Math.min(0.72, maxByTodo);
+    if (low > high) low = high = DEFAULT_SPLIT_RATIO;
+    var clamped = Math.max(low, Math.min(high, rawRatio));
+    clamped = Math.round(clamped * 1000) / 1000;
+    state.splitRatio = clamped;
+    applySplitRatio();
+  }
+
+  function onSplitResizeUp() {
+    if (!splitDragState) return;
+    stopSplitResize();
+    save();
+  }
+
+  function startSplitResize(event) {
+    if (event.button !== 0 || !els.todoPane || !els.monitorsPanel || !els.splitResizer || els.splitResizer.hidden) return;
+    event.preventDefault();
+    stopSplitResize();
+    var todoRect = els.todoPane.getBoundingClientRect();
+    var monRect = els.monitorsPanel.getBoundingClientRect();
+    var resizerH = els.splitResizer.offsetHeight || 9;
+    var availH = monRect.bottom - todoRect.top - resizerH;
+    if (availH < 240) return;
+    splitDragState = {
+      availH: availH,
+      bottomBound: monRect.bottom
+    };
+    if (document.body) document.body.classList.add('is-resizing');
+    window.addEventListener('mousemove', onSplitResizeMove);
+    window.addEventListener('mouseup', onSplitResizeUp);
+    window.addEventListener('blur', onSplitResizeUp);
   }
 
   function renderMainTabs() {
@@ -2199,6 +2405,8 @@
   function renderLayout() {
     var layoutMode = state.layoutMode === 'tabs' ? 'tabs' : 'split';
     var activeTab = state.activeTab === 'monitor' ? 'monitor' : 'todo';
+    var showResizer = layoutMode === 'split' && !state.monitorsCollapsed;
+
     if (document.body) {
       document.body.classList.toggle('layout-split', layoutMode === 'split');
       document.body.classList.toggle('layout-tabs', layoutMode === 'tabs');
@@ -2211,6 +2419,11 @@
     if (els.monitorsPanel) {
       els.monitorsPanel.setAttribute('aria-hidden', (layoutMode === 'tabs' && activeTab === 'todo') ? 'true' : 'false');
     }
+    if (els.splitResizer) {
+      els.splitResizer.hidden = !showResizer;
+      els.splitResizer.setAttribute('aria-hidden', showResizer ? 'false' : 'true');
+    }
+    applySplitRatio();
     renderMainTabs();
   }
 
@@ -2232,16 +2445,104 @@
     return state.tasks.filter(function (task) { return !task.archived; });
   }
 
+  function renderCompactPinButtons() {
+    var activePin = COMPACT_PINS.indexOf(state.compactPin) >= 0 ? state.compactPin : '';
+    var root = els.app || document;
+    if (!root || !root.querySelectorAll) return;
+    var btns = root.querySelectorAll('[data-pin-sec]');
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      var sec = btn.getAttribute('data-pin-sec');
+      var pinned = activePin === sec;
+      btn.classList.toggle('is-pinned', pinned);
+      btn.setAttribute('aria-pressed', pinned ? 'true' : 'false');
+      btn.setAttribute('title', pinned ? t('secUnpinTip') : t('secPinTip'));
+    }
+  }
+
+  function toggleCompactPin(sec) {
+    if (sec !== 'todo' && sec !== 'goals' && sec !== 'trackers') return;
+    state.compactPin = (state.compactPin === sec) ? '' : sec;
+    save();
+    renderCompactPinButtons();
+    if (compactMode) renderCompact();
+  }
+
   function renderCompact() {
-    var tasks = mainTasks();
-    var todo = 0;
-    var done = 0;
-    tasks.forEach(function (task) {
-      if (task.done) done++;
-      else todo++;
-    });
-    if (els.cbTodo) els.cbTodo.textContent = todo;
-    if (els.cbDone) els.cbDone.textContent = done;
+    if (!els.cbMain) return;
+    var prevStrip = els.cbMain.querySelector('.cb-strip');
+    var prevScrollLeft = prevStrip ? prevStrip.scrollLeft : 0;
+    var pin = COMPACT_PINS.indexOf(state.compactPin) >= 0 ? state.compactPin : '';
+    var html = '';
+
+    if (pin === 'goals') {
+      var gm = state.goalMonitor || defaultGoalMonitor();
+      if (!gm.items.length) {
+        html = '<div class="cb-empty">' + esc(t('cbPinGoalEmpty')) + '</div>';
+      } else {
+        html = '<div class="cb-strip" data-cb-strip="goals">' + gm.items.map(function (item) {
+          var isDone = item.count >= item.target;
+          var statText = item.count + '/' + item.target;
+          var tipPlus = t('cbPinGoalPlusTip', { step: item.step || 1 });
+          var itemTip = item.label + ' ' + statText + (item.unit ? item.unit : '');
+          return '<div class="cb-pill cb-goal-pill' + (isDone ? ' is-done' : '') + '" title="' + esc(itemTip) + '">' +
+            '<span class="bt-mon-dot c-' + (COLORS.indexOf(item.color) >= 0 ? item.color : 'blue') + '"></span>' +
+            '<span class="cb-pill-name">' + esc(item.label) + '</span>' +
+            '<span class="cb-pill-stat">' + statText + '</span>' +
+            '<button type="button" class="cb-goal-plus" data-cb-action="goal-inc" data-id="' + esc(item.id) + '" title="' + esc(tipPlus) + '" aria-label="' + esc(tipPlus) + '">+</button>' +
+          '</div>';
+        }).join('') + '</div>';
+      }
+    } else if (pin === 'trackers') {
+      var trk = state.trackerMonitor || defaultTrackerMonitor();
+      var today = todayIso();
+      var activeTrk = trk.items.filter(function (item) { return !item.archived; });
+      if (!activeTrk.length) {
+        html = '<div class="cb-empty">' + esc(t('cbPinTrkEmpty')) + '</div>';
+      } else {
+        html = '<div class="cb-strip" data-cb-strip="trackers">' + activeTrk.map(function (item) {
+          var isDown = item.mode === 'down';
+          var isPaused = !isDown && item.status === 'paused';
+          var pill = trackerPillInfo(item, today);
+          return '<div class="cb-pill cb-trk-pill' + (isPaused ? ' is-paused' : '') + '" title="' + esc(item.name + ' · ' + pill.text) + '">' +
+            '<span class="bt-mon-dot c-' + (COLORS.indexOf(item.color) >= 0 ? item.color : 'blue') + (isPaused ? ' is-paused' : '') + '"></span>' +
+            '<span class="cb-pill-name">' + esc(item.name) + '</span>' +
+            '<span class="bt-mon-day-pill' + pill.stateClass + '">' + esc(pill.text) + '</span>' +
+          '</div>';
+        }).join('') + '</div>';
+      }
+    } else if (pin === 'todo') {
+      var undone = mainTasks().filter(function (task) { return !task.done; });
+      if (!undone.length) {
+        html = '<div class="cb-empty is-done">' + ICONS.checkMini + '<span>' + esc(t('cbPinTodoDoneAll')) + '</span></div>';
+      } else {
+        var firstTask = undone[0];
+        html = '<div class="cb-todo-bar">' +
+          '<button type="button" class="cb-todo-check" data-cb-action="todo-toggle" data-id="' + esc(firstTask.id) + '" title="' + esc(t('cbPinTodoCheckTip')) + '" aria-label="' + esc(t('cbPinTodoCheckTip')) + '"></button>' +
+          '<span class="cb-todo-title" title="' + esc(firstTask.title) + '">' + esc(firstTask.title) + '</span>' +
+          '<span class="cb-todo-rem">' + esc(t('cbPinTodoLeft', { n: undone.length })) + '</span>' +
+        '</div>';
+      }
+    } else {
+      var tasks = mainTasks();
+      var todo = 0;
+      var done = 0;
+      tasks.forEach(function (task) {
+        if (task.done) done++;
+        else todo++;
+      });
+      html = '<div class="cb-counts" id="cbCounts">' +
+        '<span class="cb-item"><b id="cbTodo">' + todo + '</b><span>' + esc(t('cbTodo')) + '</span></span>' +
+        '<span class="cb-sep"></span>' +
+        '<span class="cb-item done"><b id="cbDone">' + done + '</b><span>' + esc(t('cbDone')) + '</span></span>' +
+      '</div>';
+    }
+
+    els.cbMain.innerHTML = html;
+    if (prevScrollLeft > 0) {
+      var nextStrip = els.cbMain.querySelector('.cb-strip');
+      if (nextStrip) nextStrip.scrollLeft = prevScrollLeft;
+    }
   }
 
   function enterCompact() {
@@ -2315,6 +2616,14 @@
     var segHtml = fontOptions.map(function (item) {
       return '<button data-font="' + item.id + '"' + (state.fontSize === item.id ? ' class="on"' : '') + '>' + esc(item.label) + '</button>';
     }).join('');
+    var activeTheme = THEME_MODES.indexOf(state.theme) >= 0 ? state.theme : 'sky';
+    var themeGridHtml = THEME_LIST.map(function (item) {
+      var isOn = activeTheme === item.id;
+      return '<button type="button" class="theme-swatch' + (isOn ? ' on' : '') + '" data-theme-pick="' + item.id + '" role="radio" aria-checked="' + (isOn ? 'true' : 'false') + '">' +
+        '<span class="theme-preview is-' + item.id + '"><span class="theme-preview-accent"></span></span>' +
+        '<span class="theme-name">' + esc(t(item.key)) + '</span>' +
+      '</button>';
+    }).join('');
     var activeLayout = state.layoutMode === 'tabs' ? 'tabs' : 'split';
     var layoutOptions = [
       { id: 'split', title: t('setLayoutSplit'), desc: t('setLayoutSplitDesc') },
@@ -2349,6 +2658,12 @@
     var updateCardHtml = renderUpdateCardHtml();
 
     els.settingsBody.innerHTML =
+      '<div class="set-card theme-card">' +
+      '<div class="set-row"><div class="set-label"><b>' + esc(t('setThemeTitle')) + '</b><span>' + esc(t('setThemeDesc')) + '</span></div></div>' +
+      '<div class="theme-grid" role="radiogroup" aria-label="' + esc(t('setThemeTitle')) + '">' +
+      themeGridHtml +
+      '</div>' +
+      '</div>' +
       '<div class="set-card onboarding-card">' +
       '<div class="set-row">' +
       '<div class="set-label"><b>' + esc(t('setOnbTitle')) + '</b><span>' + esc(t('setOnbDesc')) + '</span></div>' +
@@ -2426,6 +2741,19 @@
       renderHotkey();
       save();
       renderSettings();
+      return;
+    }
+    var themeBtn = event.target.closest('[data-theme-pick]');
+    if (themeBtn) {
+      var nextTheme = themeBtn.getAttribute('data-theme-pick');
+      if (THEME_MODES.indexOf(nextTheme) >= 0) {
+        if (state.theme !== nextTheme) {
+          state.theme = nextTheme;
+          applyTheme();
+          save();
+        }
+        renderSettings();
+      }
       return;
     }
     var layoutBtn = event.target.closest('[data-layout]');
@@ -2593,7 +2921,7 @@
   function renderAddTag() {
     var tag = state.addTag ? tagById(state.addTag) : null;
     if (!tag) {
-      els.addTagBtn.innerHTML = '<span class="sw" style="background:#B7C6DA"></span>' + esc(t('tagButton'));
+      els.addTagBtn.innerHTML = '<span class="sw" style="background:var(--faint)"></span>' + esc(t('tagButton'));
     } else {
       els.addTagBtn.innerHTML = '<span class="sw ' + tag.color + '"></span>' + esc(tag.name);
     }
@@ -3732,7 +4060,7 @@
 
   function addTagPickerHtml() {
     var options = '<button class="pop-opt' + (!state.addTag ? ' on' : '') + '" data-pick-tag="">' +
-      '<span class="pop-dot" style="background:#C0CEDF"></span>' + esc(t('tagNone')) + '</button>';
+      '<span class="pop-dot" style="background:var(--faint)"></span>' + esc(t('tagNone')) + '</button>';
     state.tags.forEach(function (tag) {
       options += '<button class="pop-opt' + (state.addTag === tag.id ? ' on' : '') + '" data-pick-tag="' + tag.id + '">' +
         '<span class="pop-dot ' + tag.color + '"></span>' + esc(tag.name) + '</button>';
@@ -4806,6 +5134,8 @@
           if (nextBodyEmpty) nextBodyEmpty.scrollTop = prevScrollTop;
         }
         renderMainTabs();
+        renderCompactPinButtons();
+        if (compactMode) renderCompact();
         return;
       }
 
@@ -4820,6 +5150,7 @@
             '<span class="bt-mon-sec-title-text">' + esc(gm.title) + '</span>' +
             '<span class="bt-mon-badge' + (allGoalDone ? ' is-done' : '') + '">' + esc(t('monBadgeDone', { done: goalDoneCount, total: gm.items.length })) + '</span>' +
           '</button>' +
+          '<button type="button" class="bt-sec-pin-btn' + (state.compactPin === 'goals' ? ' is-pinned' : '') + '" data-pin-sec="goals" aria-pressed="' + (state.compactPin === 'goals' ? 'true' : 'false') + '" title="' + esc(state.compactPin === 'goals' ? t('secUnpinTip') : t('secPinTip')) + '">' + ICONS.pinMini + '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
             '<button type="button" class="bt-mon-icon-btn" data-mon-action="goal-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
           '</div>' +
@@ -4883,6 +5214,7 @@
             '<span class="bt-mon-sec-title-text">' + esc(trk.title) + '</span>' +
             '<span class="bt-mon-badge">' + activeTrackers.length + '</span>' +
           '</button>' +
+          '<button type="button" class="bt-sec-pin-btn' + (state.compactPin === 'trackers' ? ' is-pinned' : '') + '" data-pin-sec="trackers" aria-pressed="' + (state.compactPin === 'trackers' ? 'true' : 'false') + '" title="' + esc(state.compactPin === 'trackers' ? t('secUnpinTip') : t('secPinTip')) + '">' + ICONS.pinMini + '</button>' +
           '<div class="bt-mon-sec-ops bt-mon-edit-only">' +
             '<button type="button" class="bt-mon-icon-btn" data-mon-action="trk-edit-title" title="' + esc(t('monEditTitleTip')) + '">' + ICONS.pencil + '</button>' +
           '</div>' +
@@ -4967,6 +5299,8 @@
       if (nextBody) nextBody.scrollTop = prevScrollTop;
     }
     renderMainTabs();
+    renderCompactPinButtons();
+    if (compactMode) renderCompact();
   }
 
   function monitorTemplatesPopoverHtml() {
@@ -5302,6 +5636,7 @@
         monTitleEditor = null;
       }
       save();
+      renderLayout();
       renderMonitors();
       return;
     }
@@ -5408,7 +5743,9 @@
 
     if (action === 'goal-open-add') {
       if (isPopoverOpen()) closePopover();
-      var expandGoalSave = state.monitorsCollapsed || state.goalMonitor.collapsed;
+      var goalTabSwitched = state.layoutMode === 'tabs' && state.activeTab !== 'monitor';
+      if (goalTabSwitched) state.activeTab = 'monitor';
+      var expandGoalSave = goalTabSwitched || state.monitorsCollapsed || state.goalMonitor.collapsed;
       state.monitorsCollapsed = false;
       state.goalMonitor.collapsed = false;
       monTrkEditor = null;
@@ -5425,6 +5762,7 @@
         expanded: false
       };
       if (expandGoalSave) save();
+      renderLayout();
       renderMonitors();
       focusElement('monGoalLabelInput');
       return;
@@ -5506,7 +5844,9 @@
 
     if (action === 'trk-open-add') {
       if (isPopoverOpen()) closePopover();
-      var expandTrkSave = state.monitorsCollapsed || state.trackerMonitor.collapsed;
+      var trkTabSwitched = state.layoutMode === 'tabs' && state.activeTab !== 'monitor';
+      if (trkTabSwitched) state.activeTab = 'monitor';
+      var expandTrkSave = trkTabSwitched || state.monitorsCollapsed || state.trackerMonitor.collapsed;
       state.monitorsCollapsed = false;
       state.trackerMonitor.collapsed = false;
       monGoalEditor = null;
@@ -5521,6 +5861,7 @@
         expanded: false
       };
       if (expandTrkSave) save();
+      renderLayout();
       renderMonitors();
       focusElement('monTrkNameInput');
       return;

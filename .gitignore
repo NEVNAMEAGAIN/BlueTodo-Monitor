@@ -25,6 +25,7 @@ capture_preview*.mjs
 *.log
 dist/
 *.zip
+backup/
 
 # Dependencies & caches
 node_modules/
