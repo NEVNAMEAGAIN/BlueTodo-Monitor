@@ -1,0 +1,38 @@
+name: import-dinox
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dinox-upload
+          fetch-depth: 0
+      - name: Stage Dinox changes
+        shell: bash
+        run: |
+          set -e
+          rm -rf /tmp/stage && mkdir -p /tmp/stage
+          tar -xzf a.tar.gz -C /tmp/stage
+          tar -xzf b.tar.gz -C /tmp/stage
+          git config user.name "NEVNAMEAGAIN"
+          git config user.email "97524060+NEVNAMEAGAIN@users.noreply.github.com"
+          git checkout -B dinox-sync origin/main
+          cp -a /tmp/stage/. .
+          git apply --whitespace=nowarn /tmp/stage/ui.patch
+          git add -A
+          git commit -m "feat: Dinox two-way todo sync"
+      - name: Build host exe
+        shell: pwsh
+        continue-on-error: true
+        run: ./src/build.ps1
+      - name: Push branch
+        shell: bash
+        run: |
+          set -e
+          if ! git diff --quiet -- app/BlueTodo.exe; then git add app/BlueTodo.exe && git commit -m "chore: rebuild host with Dinox sync engine"; fi
+          git log --oneline -3
+          git push origin dinox-sync
