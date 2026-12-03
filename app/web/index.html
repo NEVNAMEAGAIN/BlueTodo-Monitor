@@ -38,6 +38,14 @@
     </div>
   </header>
 
+  <header class="bt-focus-bar" id="focusBar" aria-hidden="true">
+    <div class="bt-focus-tag" id="focusTagBadge"></div>
+    <div class="bt-focus-actions">
+      <button type="button" class="bt-focus-btn" id="focusOpacityBtn" data-popover-anchor="focusOpacity" title="切换窗口透明化" data-i18n-title="focusOpacityTip"></button>
+      <button type="button" class="bt-focus-btn is-exit" id="focusExitBtn" title="退出专注模式" data-i18n-title="focusExitTip"></button>
+    </div>
+  </header>
+
   <nav class="bt-main-tabs" id="mainTabs" role="tablist" aria-label="主视图切换" data-i18n-aria="mainTabsAria" hidden></nav>
 
   <section class="bt-todo-pane" id="todoPane">
@@ -46,6 +54,10 @@
       <div class="filter-ops">
         <button class="fchip add" id="manageTagsBtn" data-popover-anchor="tagManager" title="管理标签" data-i18n-title="manageTags">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <button type="button" class="bt-focus-entry-btn" id="focusModeBtn" title="专注模式：仅看当前标签未完成待办" data-i18n-title="focusEntryTip">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.5" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          <span data-i18n="focusEntry">专注</span>
         </button>
         <button type="button" class="bt-sec-pin-btn" id="pinTodoSecBtn" data-pin-sec="todo" title="钉到横栏：收纳时也可见" data-i18n-title="secPinTip" aria-pressed="false">
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M15.5 3.5l5 5-1.8 1.1-2.5 2.5.4 3.4-1.8 1.8-4-4-4.8 4.8L4.6 16.7l4.8-4.8-4-4L7.2 6l3.4.4 2.5-2.5 2.4-.4z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>

@@ -49,6 +49,35 @@ namespace BlueTodo
             public POINT ptMaxTrackSize;
         }
 
+        [StructLayout(LayoutKind.Sequential)]
+        public struct OSVERSIONINFOEX
+        {
+            public int dwOSVersionInfoSize;
+            public int dwMajorVersion;
+            public int dwMinorVersion;
+            public int dwBuildNumber;
+            public int dwPlatformId;
+            [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)]
+            public string szCSDVersion;
+            public ushort wServicePackMajor;
+            public ushort wServicePackMinor;
+            public ushort wSuiteMask;
+            public byte wProductType;
+            public byte wReserved;
+        }
+
+        [DllImport("ntdll.dll")]
+        public static extern int RtlGetVersion(ref OSVERSIONINFOEX lpVersionInformation);
+
+        [DllImport("gdi32.dll")]
+        public static extern IntPtr CreateRoundRectRgn(int nLeftRect, int nTopRect, int nRightRect, int nBottomRect, int nWidthEllipse, int nHeightEllipse);
+
+        [DllImport("gdi32.dll")]
+        public static extern bool DeleteObject(IntPtr hObject);
+
+        [DllImport("user32.dll")]
+        public static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
+
         [DllImport("user32.dll")]
         public static extern bool ReleaseCapture();
 
@@ -116,12 +145,66 @@ namespace BlueTodo
             return 1.0;
         }
 
-        public static void TrySetRoundedCorners(IntPtr hwnd)
+        private static readonly bool isWin11OrGreater = DetectWin11OrGreater();
+
+        private static bool DetectWin11OrGreater()
         {
             try
             {
-                int pref = DWMWCP_ROUND;
-                DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, Marshal.SizeOf(typeof(int)));
+                OSVERSIONINFOEX info = new OSVERSIONINFOEX();
+                info.dwOSVersionInfoSize = Marshal.SizeOf(typeof(OSVERSIONINFOEX));
+                if (RtlGetVersion(ref info) == 0)
+                {
+                    return info.dwMajorVersion > 10 || (info.dwMajorVersion == 10 && info.dwBuildNumber >= 22000);
+                }
+            }
+            catch
+            {
+            }
+            try
+            {
+                Version v = Environment.OSVersion.Version;
+                return v.Major > 10 || (v.Major == 10 && v.Build >= 22000);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public static bool IsWindows11OrGreater()
+        {
+            return isWin11OrGreater;
+        }
+
+        public static void ApplyRoundedCorners(IntPtr hwnd, int widthPx, int heightPx, double dpiScale)
+        {
+            if (hwnd == IntPtr.Zero || widthPx <= 0 || heightPx <= 0) return;
+            if (isWin11OrGreater)
+            {
+                try
+                {
+                    int pref = DWMWCP_ROUND;
+                    int hr = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref pref, Marshal.SizeOf(typeof(int)));
+                    if (hr == 0) return;
+                }
+                catch
+                {
+                }
+            }
+
+            try
+            {
+                int radiusPx = Math.Max(4, (int)Math.Round(12.0 * (dpiScale > 0.5 ? dpiScale : 1.0)));
+                int diam = radiusPx * 2;
+                IntPtr hRgn = CreateRoundRectRgn(0, 0, widthPx + 1, heightPx + 1, diam, diam);
+                if (hRgn != IntPtr.Zero)
+                {
+                    if (SetWindowRgn(hwnd, hRgn, true) == 0)
+                    {
+                        DeleteObject(hRgn);
+                    }
+                }
             }
             catch
             {

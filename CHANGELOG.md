@@ -5,6 +5,20 @@ Built incrementally on top of the original **BlueTodo 1.3.5** (by andrew, open-s
 
 ---
 
+## [v1.9.0] - 2026-12-03
+
+### 中文
+- **专注模式与自定义窗口透明度（Focus Mode）**：支持按当前筛选标签一键进入极简专注模式，顶部可切换透明浮窗（默认 78%）并点击百分比弹出滑块实时调节 `40%–95%` 透明度或一键恢复 `100%` 不透明（按 `Esc` / 退出自动恢复）；配合 C# 宿主 `opacity:<float>` 指令实时生效。
+- **待办分支直接展开与进度徽章**：有子步骤的任务在锁定/解锁态均直接展示 `已完成/总数` 进度徽章（如 `1/2 ▾`），全部完成后徽章转为青绿色完成态；点击徽章即可直接展开或收起子步骤列表，完整兼容历史文本与对象子步骤结构。
+- **Win10 圆角边框与 `unslop` 视觉精修**：C# 桌面宿主在 Windows 10 自动应用 `CreateRoundRectRgn` 平滑 16px 圆角（响应缩放即时重算），前端全面精修卡片层阶、间距、等宽数字（`tabular-nums`）与极夜暗黑模式对比度细节。
+
+### English
+- **Focus Mode & Custom Window Opacity Slider**: Launch Focus Mode from the active tag filter bar to keep one workflow centered, toggle window translucency (default `78%`), and drag the inline `40%–95%` live slider (`#focusOpacityRange`) or click `100%` to restore instantly (`Esc`/exit auto-restores), powered by native C# `opacity:<float>` support.
+- **Direct Subtask Branch Expansion & Progress Badges**: Tasks with subtasks display an interactive `done/total` branch pill (`1/2 ▾`, turning teal at 100%) in both locked and unlocked views—click to expand and check off branches directly while preserving backward compatibility with legacy string subtasks.
+- **Windows 10 Native Rounded Corners & `unslop` UI Polish**: Rebuilt `BlueTodo.exe` with automatic `CreateRoundRectRgn` 16px rounded corners on Windows 10 (updated dynamically on resize) alongside refined typography spacing, `tabular-nums` alignment, and Midnight dark mode contrast polish.
+
+---
+
 ## [v1.8.0] - 2026-12-02
 
 ### 中文

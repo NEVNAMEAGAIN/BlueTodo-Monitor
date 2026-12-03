@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -360,9 +361,21 @@ namespace BlueTodo
 
         private async void OnFormShown(object sender, EventArgs e)
         {
-            NativeMethods.TrySetRoundedCorners(this.Handle);
+            ApplyWindowCorners();
             RegisterGlobalHotkey();
             await InitializeWebViewAsync();
+        }
+
+        private void ApplyWindowCorners()
+        {
+            if (!this.IsHandleCreated) return;
+            NativeMethods.ApplyRoundedCorners(this.Handle, this.Width, this.Height, GetDpiScale());
+        }
+
+        protected override void OnSizeChanged(EventArgs e)
+        {
+            base.OnSizeChanged(e);
+            ApplyWindowCorners();
         }
 
         private void RegisterGlobalHotkey()
@@ -481,14 +494,21 @@ namespace BlueTodo
             if (msg == "ready")
             {
                 this.webReady = true;
+                ResetWindowOpacity();
                 string json = StorageHelper.ReadTodosJson(this.dataDir);
                 PostWebMessage("state:" + (json != null ? json : "null"));
                 PostWebMessage("topmost:" + (this.topMost ? "1" : "0"));
                 PostWebMessage("hotkey:" + this.hotkeyLabel);
                 PostWebMessage("datadir:" + this.dataDir);
                 PostWebMessage(string.Format(
-                    "host-caps:{{\"resize\":true,\"minW\":{0},\"minH\":{1},\"maxW\":{2},\"maxH\":{3}}}",
+                    "host-caps:{{\"resize\":true,\"opacity\":true,\"minW\":{0},\"minH\":{1},\"maxW\":{2},\"maxH\":{3}}}",
                     MinLogicalW, MinLogicalH, MaxLogicalW, MaxLogicalH));
+                return;
+            }
+
+            if (msg.StartsWith("opacity:", StringComparison.Ordinal))
+            {
+                SetWindowOpacityFromMessage(msg.Substring(8));
                 return;
             }
 
@@ -591,6 +611,12 @@ namespace BlueTodo
                 return;
             }
 
+            if (msg == "ready-to-import")
+            {
+                ImportBackupFromDialog();
+                return;
+            }
+
             if (msg.StartsWith("pick-image:", StringComparison.Ordinal))
             {
                 PickImageForTask(msg.Substring(11));
@@ -637,6 +663,28 @@ namespace BlueTodo
             NativeMethods.SendMessage(this.Handle, NativeMethods.WM_NCLBUTTONDOWN, new IntPtr(ht), IntPtr.Zero);
         }
 
+        private void SetWindowOpacityFromMessage(string raw)
+        {
+            double val;
+            if (!double.TryParse((raw ?? "").Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out val) ||
+                double.IsNaN(val) || double.IsInfinity(val))
+            {
+                ResetWindowOpacity();
+                return;
+            }
+            if (val < 0.35) val = 0.35;
+            if (val > 1.0) val = 1.0;
+            this.Opacity = val;
+        }
+
+        private void ResetWindowOpacity()
+        {
+            if (Math.Abs(this.Opacity - 1.0) > 0.001)
+            {
+                this.Opacity = 1.0;
+            }
+        }
+
         private void SetCompact(bool enable)
         {
             if (enable == this.compactMode)
@@ -647,10 +695,12 @@ namespace BlueTodo
 
             if (enable)
             {
+                ResetWindowOpacity();
                 this.expandedLogicalW = ClampLogicalW(PxToLogical(this.Width));
                 this.expandedLogicalH = ClampLogicalH(PxToLogical(this.Height));
                 this.compactMode = true;
                 this.Height = CompactPixelHeight();
+                ApplyWindowCorners();
                 SaveWindowIni();
             }
             else
@@ -660,6 +710,7 @@ namespace BlueTodo
                 int targetH = LogicalToPx(this.expandedLogicalH);
                 this.Size = new Size(targetW, targetH);
                 ClampToCurrentScreen();
+                ApplyWindowCorners();
                 SaveWindowIni();
                 PostWebMessage("compact:off");
             }

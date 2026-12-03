@@ -3,7 +3,8 @@
 
   var HOST = (window.chrome && window.chrome.webview) ? window.chrome.webview : null;
   var STORAGE_KEY = 'bluetodo.state.v1';
-  var APP_VERSION = '1.8.0';
+  var APP_VERSION = '1.9.0';
+  var DEFAULT_FOCUS_OPACITY = 0.78;
   var COMPACT_PINS = ['', 'todo', 'goals', 'trackers'];
   var THEME_MODES = ['sky', 'mint', 'sunset', 'lavender', 'sakura', 'midnight'];
   var THEME_LIST = [
@@ -198,14 +199,14 @@
 
       picTodoDefault: '图片待办',
       actImg: '添加图片',
-      actSub: '添加步骤',
+      actSub: '添加分支',
       actEdit: '编辑待办',
       actArchive: '归档到回顾',
       actDel: '删除待办',
-      actExpandSubs: '展开 / 收起步骤',
+      actExpandSubs: '展开 / 收起分支',
       markTodo: '标记为未完成',
       markDone: '标记为完成',
-      subCount: '步骤',
+      subCount: '分支',
       doneGroup: '已完成',
       doneGroupTip: '显示 / 隐藏已完成',
       imgView: '查看图片',
@@ -215,11 +216,11 @@
       imgPendingNote: '已粘贴 {n} 张图片 · 回车保存到新待办',
       imgPendingAlt: '待添加图片',
       imgPendingDel: '移除图片',
-      subNewPh: '步骤名称，回车添加',
+      subNewPh: '分支内容，回车添加',
       subCollapse: '收起',
-      subCollapseTip: '收起步骤',
-      subAdd: '添加步骤',
-      subDel: '删除步骤',
+      subCollapseTip: '收起分支',
+      subAdd: '+ 分支',
+      subDel: '删除分支',
       editHead: '编辑待办内容与截止日期',
       editTitlePh: '待办内容',
       editDueHint: '截止日期（可选）',
@@ -231,11 +232,25 @@
       emptyLockedDescNoKey: '点击右上角「解锁编辑」后，在上方输入框添加第一件事。',
       emptyLockedBtn: '解锁开始使用',
       emptyUnlockedTitle: '还没有待办',
-      emptyUnlockedDesc: '在上方输入框写下第一件事，按回车保存。之后可以添加步骤、打标签、设截止日期。',
+      emptyUnlockedDesc: '在上方输入框写下第一件事，按回车保存。之后可以添加分支、打标签、设截止日期。',
       emptyUnlockedBtn: '添加第一条待办',
       archivedTitle: '待办都归档了',
       archivedDesc: '已完成的待办移入了「回顾」，可以按天、按月查看，也可以在那里恢复。',
       archivedBtn: '打开回顾',
+
+      focusEntry: '专注',
+      focusEntryTip: '专注模式：仅显示当前标签未完成待办与分支',
+      focusAllTag: '全部待办',
+      focusOpacity: '透明化',
+      focusOpacityTip: '开启窗口半透明（可在开启后调节透明度）',
+      focusOpacityAdjustTip: '调节窗口透明度或恢复不透明',
+      focusOpacityPopHead: '窗口透明度',
+      focusOpacityRestore: '恢复不透明 (100%)',
+      focusExit: '退出专注',
+      focusExitTip: '退出专注模式并恢复正常视图',
+      focusEmptyTitle: '当前专注清单已清空',
+      focusEmptyDesc: '该分类下的待办已经全部完成，可退出专注模式查看完整面板。',
+      focusEmptyBtn: '退出专注',
 
       toastDeleted: '已删除「{name}」',
       toastUnlockArchive: '请先解锁编辑后再归档',
@@ -275,7 +290,7 @@
       dayEmpty: '这一天还没有记录<br>换个日期看看吧',
       dayAdded: '当天新增',
       dayDue: '当天截止',
-      metaSteps: '步骤 {done}/{total}',
+      metaSteps: '分支 {done}/{total}',
       metaImages: '图片 {n}',
       metaArchived: '已归档',
       metaDue: '截止 {due}',
@@ -591,14 +606,14 @@
 
       picTodoDefault: 'Image task',
       actImg: 'Add image',
-      actSub: 'Add step',
+      actSub: 'Add subtask',
       actEdit: 'Edit task',
       actArchive: 'Archive to History',
       actDel: 'Delete task',
-      actExpandSubs: 'Expand / collapse steps',
+      actExpandSubs: 'Expand / collapse subtasks',
       markTodo: 'Mark as active',
       markDone: 'Mark as done',
-      subCount: 'steps',
+      subCount: 'subtasks',
       doneGroup: 'Completed',
       doneGroupTip: 'Show / hide completed',
       imgView: 'View image',
@@ -608,11 +623,11 @@
       imgPendingNote: '{n} image(s) pasted · Enter to save with new task',
       imgPendingAlt: 'Pending image',
       imgPendingDel: 'Remove image',
-      subNewPh: 'Step name, Enter to add',
+      subNewPh: 'Subtask title, Enter to add',
       subCollapse: 'Hide',
-      subCollapseTip: 'Collapse steps',
-      subAdd: 'Add step',
-      subDel: 'Delete step',
+      subCollapseTip: 'Collapse subtasks',
+      subAdd: '+ Subtask',
+      subDel: 'Delete subtask',
       editHead: 'Edit task & due date',
       editTitlePh: 'Task title',
       editDueHint: 'Due date (optional)',
@@ -624,11 +639,25 @@
       emptyLockedDescNoKey: 'Click "Unlock" above to add your first task.',
       emptyLockedBtn: 'Unlock to start',
       emptyUnlockedTitle: 'No tasks yet',
-      emptyUnlockedDesc: 'Type your first task above and press Enter. You can add steps, tags, and due dates anytime.',
+      emptyUnlockedDesc: 'Type your first task above and press Enter. You can add subtasks, tags, and due dates anytime.',
       emptyUnlockedBtn: 'Add first task',
       archivedTitle: 'All tasks archived',
       archivedDesc: 'Completed tasks are stored in History where you can review or restore them.',
       archivedBtn: 'Open History',
+
+      focusEntry: 'Focus',
+      focusEntryTip: 'Focus Mode: show only undone tasks & subtasks for active tag',
+      focusAllTag: 'All Tasks',
+      focusOpacity: 'Opacity',
+      focusOpacityTip: 'Enable translucent overlay (adjustable once enabled)',
+      focusOpacityAdjustTip: 'Adjust window opacity or restore 100%',
+      focusOpacityPopHead: 'Window Opacity',
+      focusOpacityRestore: 'Restore Opaque (100%)',
+      focusExit: 'Exit Focus',
+      focusExitTip: 'Exit Focus Mode and restore full view',
+      focusEmptyTitle: 'Focus list cleared',
+      focusEmptyDesc: 'All tasks in this view are completed. Exit Focus Mode to see the full board.',
+      focusEmptyBtn: 'Exit Focus',
 
       toastDeleted: 'Deleted "{name}"',
       toastUnlockArchive: 'Please unlock before archiving tasks',
@@ -668,7 +697,7 @@
       dayEmpty: 'No records for this day<br>Pick another date',
       dayAdded: 'Added on this day',
       dayDue: 'Due on this day',
-      metaSteps: 'Steps {done}/{total}',
+      metaSteps: 'Subtasks {done}/{total}',
       metaImages: '{n} image(s)',
       metaArchived: 'Archived',
       metaDue: 'Due {due}',
@@ -943,7 +972,9 @@
     play: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M8 6l10 6-10 6V6z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>',
     templates: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/><rect x="4" y="13" width="16" height="7" rx="1.5" stroke="currentColor" stroke-width="1.8"/></svg>',
     close: '<svg width="10" height="10" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
-    lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="15.3" r="1.25" fill="currentColor"/></svg>'
+    lock: '<svg width="11" height="11" viewBox="0 0 24 24" fill="none"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.2" stroke="currentColor" stroke-width="1.9"/><path d="M8 10.5V7.8a4 4 0 018 0v2.7" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="15.3" r="1.25" fill="currentColor"/></svg>',
+    opacity: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="3.5" width="11" height="11" rx="2.5" stroke="currentColor" stroke-width="1.8"/><rect x="9.5" y="9.5" width="11" height="11" rx="2.5" fill="currentColor" fill-opacity=".24" stroke="currentColor" stroke-width="1.8"/></svg>',
+    exitFocus: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M15 4h4v4M9 20H5v-4M19 4l-6 6M5 20l6-6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>'
   };
 
   var state = defaultState();
@@ -985,7 +1016,9 @@
   var rolloverTimer = null;
   var lastObservedDate = '';
   var splitDragState = null;
-  var hostCaps = { resize: false, minW: 340, minH: 460, maxW: 620, maxH: 920 };
+  var focusMode = false;
+  var focusTranslucent = false;
+  var hostCaps = { resize: false, opacity: false, minW: 340, minH: 460, maxW: 620, maxH: 920 };
 
   var TAG_COLORS = {
     blue: '#2563EB',
@@ -1275,6 +1308,7 @@
       theme: 'sky',
       splitRatio: DEFAULT_SPLIT_RATIO,
       compactPin: '',
+      focusOpacity: DEFAULT_FOCUS_OPACITY,
       weekReview: false,
       closeAction: 'tray',
       monitorsCollapsed: false,
@@ -1317,10 +1351,13 @@
         var rawSubs = Array.isArray(task.subs) ? task.subs : (Array.isArray(task.subtasks) ? task.subtasks : []);
         var subs = [];
         rawSubs.forEach(function (sub) {
-          if (!sub || typeof sub.title !== 'string' || !sub.title.trim()) return;
+          var subTitle = sub && typeof sub.title === 'string'
+            ? sub.title
+            : (sub && typeof sub.text === 'string' ? sub.text : '');
+          if (!subTitle || !subTitle.trim()) return;
           subs.push({
             id: typeof sub.id === 'string' ? sub.id : uid(),
-            title: sub.title.trim().slice(0, 200),
+            title: subTitle.trim().slice(0, 200),
             done: !!sub.done
           });
         });
@@ -1388,6 +1425,7 @@
       out.splitRatio = DEFAULT_SPLIT_RATIO;
     }
     out.compactPin = COMPACT_PINS.indexOf(input.compactPin) >= 0 ? input.compactPin : '';
+    out.focusOpacity = clampFocusOpacity(input.focusOpacity);
     out.weekReview = input.weekReview === true;
     out.closeAction = input.closeAction === 'exit' ? 'exit' : 'tray';
     out.monitorsCollapsed = input.monitorsCollapsed === true;
@@ -1427,6 +1465,10 @@
     saveTimer = null;
     var json;
     try { json = JSON.stringify(state); } catch (err) { return; }
+    if (document.body) {
+      document.body.classList.toggle('has-host', !!HOST);
+    }
+
     if (HOST) {
       HOST.postMessage('save:' + json);
     } else {
@@ -1435,6 +1477,10 @@
   }
 
   function post(message) {
+    if (document.body) {
+      document.body.classList.toggle('has-host', !!HOST);
+    }
+
     if (HOST) {
       HOST.postMessage(message);
     }
@@ -1459,7 +1505,12 @@
     els.closeBtn = $('closeBtn');
     els.filters = $('filters');
     els.manageTagsBtn = $('manageTagsBtn');
+    els.focusModeBtn = $('focusModeBtn');
     els.pinTodoSecBtn = $('pinTodoSecBtn');
+    els.focusBar = $('focusBar');
+    els.focusTagBadge = $('focusTagBadge');
+    els.focusOpacityBtn = $('focusOpacityBtn');
+    els.focusExitBtn = $('focusExitBtn');
     els.newTask = $('newTask');
     els.addTagBtn = $('addTagBtn');
     els.addImages = $('addImages');
@@ -1494,6 +1545,10 @@
     bindEvents();
     lastObservedDate = todayIso();
     startRolloverWatcher();
+
+    if (document.body) {
+      document.body.classList.toggle('has-host', !!HOST);
+    }
 
     if (HOST) {
       HOST.addEventListener('message', onHostMessage);
@@ -1546,6 +1601,7 @@
         try { parsed = JSON.parse(raw); } catch (err) { parsed = null; }
       }
       state = normalize(parsed);
+      if (focusMode) exitFocusMode(true);
       var rolledFromHost = syncGoalRollover();
       var aaRes = syncAutoArchive();
       lastObservedDate = todayIso();
@@ -1613,6 +1669,7 @@
       try { caps = JSON.parse(message.slice(10)); } catch (err) { caps = null; }
       if (caps && typeof caps === 'object') {
         hostCaps.resize = caps.resize === true;
+        hostCaps.opacity = caps.opacity === true;
         if (typeof caps.minW === 'number') hostCaps.minW = caps.minW;
         if (typeof caps.minH === 'number') hostCaps.minH = caps.minH;
         if (typeof caps.maxW === 'number') hostCaps.maxW = caps.maxW;
@@ -1845,6 +1902,7 @@
       if (!strip || strip.scrollWidth <= strip.clientWidth) return;
       if (Math.abs(event.deltaY) >= Math.abs(event.deltaX) && event.deltaY !== 0) {
         strip.scrollLeft += event.deltaY;
+        updateCompactStripFade(strip);
         event.preventDefault();
       }
     }, { passive: false });
@@ -1856,6 +1914,11 @@
     els.compactBar.addEventListener('dblclick', function (event) {
       if (event.target.closest('button')) return;
       exitCompact();
+    });
+    window.addEventListener('resize', function () {
+      if (!compactMode || !els.cbMain) return;
+      var strip = els.cbMain.querySelector('.cb-strip');
+      if (strip) updateCompactStripFade(strip);
     });
     if (els.app) {
       els.app.addEventListener('click', function (event) {
@@ -1972,6 +2035,32 @@
       openTagManager();
     });
 
+    if (els.focusModeBtn) {
+      els.focusModeBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        enterFocusMode();
+      });
+    }
+    if (els.focusBar) {
+      els.focusBar.addEventListener('mousedown', function (event) {
+        if (event.button !== 0) return;
+        if (event.target.closest('button')) return;
+        post('drag');
+      });
+    }
+    if (els.focusOpacityBtn) {
+      els.focusOpacityBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        toggleFocusOpacity();
+      });
+    }
+    if (els.focusExitBtn) {
+      els.focusExitBtn.addEventListener('click', function (event) {
+        event.stopPropagation();
+        exitFocusMode();
+      });
+    }
+
     els.filters.addEventListener('wheel', function (event) {
       if (Math.abs(event.deltaY) > Math.abs(event.deltaX)) {
         els.filters.scrollLeft += event.deltaY;
@@ -2017,6 +2106,7 @@
     els.clearDone.addEventListener('click', archiveCompleted);
 
     els.popover.addEventListener('click', onPopoverClick);
+    els.popover.addEventListener('input', onPopoverInput);
     els.popover.addEventListener('change', onPopoverChange);
     els.popover.addEventListener('keydown', onPopoverKeyDown);
 
@@ -2087,12 +2177,21 @@
       closeHistory();
       return;
     }
+    if (event.key === 'Escape' && isPopoverOpen()) {
+      closePopover();
+      return;
+    }
+    if (event.key === 'Escape' && focusMode) {
+      exitFocusMode();
+      return;
+    }
     if (ctrl && !event.altKey && event.key.toLowerCase() === 'l') {
+      if (focusMode) return;
       event.preventDefault();
       toggleLock();
       return;
     }
-    if (onboardingOpen || settingsOpen || historyOpen || compactMode) return;
+    if (onboardingOpen || settingsOpen || historyOpen || compactMode || focusMode) return;
     if (ctrl && !event.altKey && event.key.toLowerCase() === 'n') {
       if (!state.locked) {
         event.preventDefault();
@@ -2211,6 +2310,9 @@
       case 'unlock':
         toggleLock();
         break;
+      case 'exit-focus':
+        exitFocusMode();
+        break;
       case 'focus-add':
         els.newTask.focus();
         break;
@@ -2221,7 +2323,7 @@
   }
 
   function onListDoubleClick(event) {
-    if (state.locked) return;
+    if (state.locked || focusMode) return;
     var taskEl = event.target.closest('.task');
     if (taskEl && event.target.closest('.t')) {
       openEditor(taskEl.getAttribute('data-id'));
@@ -2283,6 +2385,8 @@
   function renderAll() {
     document.body.classList.toggle('locked', !!state.locked);
     els.app.classList.toggle('locked', !!state.locked);
+    document.body.classList.toggle('focus-mode', !!focusMode);
+    document.body.classList.toggle('focus-translucent', !!(focusMode && focusTranslucent));
     applyStaticI18n();
     if (els.closeBtn) {
       els.closeBtn.title = state.closeAction === 'exit' ? t('closeExit') : t('closeTray');
@@ -2291,6 +2395,7 @@
     applyFontLevel();
     renderLayout();
     renderHeader();
+    renderFocusBar();
     renderLock();
     renderPin();
     renderHotkey();
@@ -2304,6 +2409,146 @@
     if (historyOpen) renderHistory();
     if (settingsOpen) renderSettings();
     if (onboardingOpen) renderOnboarding();
+  }
+
+  function clampFocusOpacity(val) {
+    var num = typeof val === 'number' ? val : parseFloat(val);
+    if (typeof num !== 'number' || isNaN(num) || !isFinite(num)) return DEFAULT_FOCUS_OPACITY;
+    if (num < 0.4) num = 0.4;
+    if (num > 0.95) num = 0.95;
+    return Math.round(num * 100) / 100;
+  }
+
+  function focusOpacityPct(val) {
+    return Math.round(clampFocusOpacity(val) * 100);
+  }
+
+  function syncFocusPreviewOpacity() {
+    if (!els.app || !els.app.style) return;
+    if (focusMode && focusTranslucent && !HOST) {
+      if (els.app.style.setProperty) {
+        els.app.style.setProperty('--focus-preview-opacity', clampFocusOpacity(state.focusOpacity).toFixed(2));
+      }
+    } else if (els.app.style.removeProperty) {
+      els.app.style.removeProperty('--focus-preview-opacity');
+    }
+  }
+
+  function renderFocusBar() {
+    if (!els.focusBar) return;
+    els.focusBar.setAttribute('aria-hidden', focusMode ? 'false' : 'true');
+    syncFocusPreviewOpacity();
+    if (!focusMode) return;
+    var filter = state.filter || 'all';
+    var tag = filter !== 'all' ? tagById(filter) : null;
+    if (filter !== 'all' && !tag) filter = 'all';
+    var activeCount = mainTasks().filter(function (task) {
+      return !task.done && (filter === 'all' || task.tags.indexOf(filter) >= 0);
+    }).length;
+    if (els.focusTagBadge) {
+      var dotCls = tag ? ('c-' + (COLORS.indexOf(tag.color) >= 0 ? tag.color : 'blue')) : 'all';
+      var label = tag ? tag.name : t('focusAllTag');
+      els.focusTagBadge.innerHTML =
+        '<span class="bt-focus-dot ' + dotCls + '"></span>' +
+        '<span class="bt-focus-name">' + esc(label) + '</span>' +
+        '<span class="bt-focus-count">' + activeCount + '</span>';
+    }
+    if (els.focusOpacityBtn) {
+      var pct = focusOpacityPct(state.focusOpacity);
+      els.focusOpacityBtn.classList.toggle('is-on', !!focusTranslucent);
+      els.focusOpacityBtn.setAttribute('aria-pressed', focusTranslucent ? 'true' : 'false');
+      els.focusOpacityBtn.setAttribute('title', focusTranslucent ? t('focusOpacityAdjustTip') : t('focusOpacityTip'));
+      els.focusOpacityBtn.innerHTML = ICONS.opacity + '<span>' + esc(focusTranslucent ? (pct + '%') : t('focusOpacity')) + '</span>';
+    }
+    if (els.focusExitBtn) {
+      els.focusExitBtn.setAttribute('title', t('focusExitTip'));
+      els.focusExitBtn.innerHTML = ICONS.exitFocus + '<span>' + esc(t('focusExit')) + '</span>';
+    }
+  }
+
+  function focusOpacityPopoverHtml() {
+    var pct = focusOpacityPct(state.focusOpacity);
+    return '<div class="pop-head">' + esc(t('focusOpacityPopHead')) + '</div>' +
+      '<div class="bt-op-pop">' +
+        '<div class="bt-op-row">' +
+          '<input type="range" class="bt-op-range" id="focusOpacityRange" min="40" max="95" step="1" value="' + pct + '" aria-label="' + esc(t('focusOpacityPopHead')) + '">' +
+          '<span class="bt-op-val" id="focusOpacityVal">' + pct + '%</span>' +
+        '</div>' +
+        '<div class="pop-sep"></div>' +
+        '<button type="button" class="pop-opt" data-focus-opaque="1">' +
+          ICONS.opacity + '<span>' + esc(t('focusOpacityRestore')) + '</span>' +
+        '</button>' +
+      '</div>';
+  }
+
+  function enterFocusMode() {
+    if (focusMode) return;
+    if (compactMode) forceExpand();
+    closePopover();
+    closeSettings();
+    closeHistory();
+    if (onboardingOpen) closeOnboarding(false);
+    monGoalEditor = null;
+    monTrkEditor = null;
+    monTitleEditor = null;
+    editor = null;
+    editingSub = null;
+    addingSubFor = null;
+    focusMode = true;
+    focusTranslucent = false;
+    renderAll();
+    if (els.list) els.list.scrollTop = 0;
+  }
+
+  function exitFocusMode(silent) {
+    if (!focusMode) return;
+    if (popoverAnchorKey === 'focusOpacity') closePopover();
+    focusMode = false;
+    focusTranslucent = false;
+    if (document.body) {
+      document.body.classList.remove('focus-mode');
+      document.body.classList.remove('focus-translucent');
+    }
+    if (els.focusBar) {
+      els.focusBar.setAttribute('aria-hidden', 'true');
+    }
+    syncFocusPreviewOpacity();
+    post('opacity:1.0');
+    if (!silent) {
+      renderAll();
+    }
+  }
+
+  function disableFocusOpacity() {
+    if (!focusMode) return;
+    focusTranslucent = false;
+    if (document.body) {
+      document.body.classList.remove('focus-translucent');
+    }
+    if (popoverAnchorKey === 'focusOpacity') closePopover();
+    renderFocusBar();
+    post('opacity:1.0');
+  }
+
+  function toggleFocusOpacity() {
+    if (!focusMode) return;
+    if (!focusTranslucent) {
+      focusTranslucent = true;
+      state.focusOpacity = clampFocusOpacity(state.focusOpacity);
+      if (document.body) {
+        document.body.classList.add('focus-translucent');
+      }
+      renderFocusBar();
+      post('opacity:' + state.focusOpacity.toFixed(2));
+      return;
+    }
+    if (isPopoverOpen() && popoverAnchorKey === 'focusOpacity') {
+      closePopover();
+      return;
+    }
+    if (els.focusOpacityBtn) {
+      openPopover(focusOpacityPopoverHtml(), els.focusOpacityBtn, 'focusOpacity');
+    }
   }
 
   function applyTheme() {
@@ -2468,11 +2713,19 @@
     if (compactMode) renderCompact();
   }
 
+  function updateCompactStripFade(strip) {
+    if (!strip) return;
+    var overflow = strip.scrollWidth > strip.clientWidth + 2;
+    strip.classList.toggle('fade-l', overflow && strip.scrollLeft > 2);
+    strip.classList.toggle('fade-r', overflow && (strip.scrollLeft + strip.clientWidth < strip.scrollWidth - 2));
+  }
+
   function renderCompact() {
     if (!els.cbMain) return;
     var prevStrip = els.cbMain.querySelector('.cb-strip');
     var prevScrollLeft = prevStrip ? prevStrip.scrollLeft : 0;
     var pin = COMPACT_PINS.indexOf(state.compactPin) >= 0 ? state.compactPin : '';
+    if (els.compactBar) els.compactBar.classList.toggle('has-pin', !!pin);
     var html = '';
 
     if (pin === 'goals') {
@@ -2539,14 +2792,21 @@
     }
 
     els.cbMain.innerHTML = html;
-    if (prevScrollLeft > 0) {
-      var nextStrip = els.cbMain.querySelector('.cb-strip');
-      if (nextStrip) nextStrip.scrollLeft = prevScrollLeft;
+    var nextStrip = els.cbMain.querySelector('.cb-strip');
+    if (nextStrip) {
+      if (prevScrollLeft > 0) nextStrip.scrollLeft = prevScrollLeft;
+      nextStrip.addEventListener('scroll', function () {
+        updateCompactStripFade(nextStrip);
+      });
+      requestAnimationFrame(function () {
+        updateCompactStripFade(nextStrip);
+      });
     }
   }
 
   function enterCompact() {
     if (compactMode) return;
+    if (focusMode) exitFocusMode(true);
     closePopover();
     closeSettings();
     if (onboardingOpen) closeOnboarding(false);
@@ -2947,7 +3207,13 @@
     var done = visible.filter(function (task) { return task.done; });
 
     var html = '';
-    if (state.tasks.length === 0) {
+    if (focusMode) {
+      if (active.length === 0) {
+        html = emptyState('focus');
+      } else {
+        active.forEach(function (task) { html += taskHtml(task); });
+      }
+    } else if (state.tasks.length === 0) {
       html = emptyState();
     } else if (tasks.length === 0) {
       html = archivedEmptyState();
@@ -2968,6 +3234,7 @@
     els.list.innerHTML = html;
     els.list.scrollTop = scrollTop;
     renderMainTabs();
+    if (focusMode) renderFocusBar();
   }
 
   function imageUrl(file) {
@@ -2976,13 +3243,14 @@
 
   function imageStripHtml(task) {
     if (!task.images || !task.images.length) return '';
+    var editable = !state.locked && !focusMode;
     var html = '<div class="img-strip">';
     task.images.forEach(function (img, index) {
       html += '<div class="thumb" data-img-view="' + esc(img.file) + '" data-img-index="' + index + '"' +
-        (!state.locked ? ' draggable="true"' : '') +
-        ' title="' + esc(t('imgView')) + (img.name ? ' · ' + esc(img.name) : '') + (!state.locked ? esc(t('imgViewSortable')) : '') + '">' +
+        (editable ? ' draggable="true"' : '') +
+        ' title="' + esc(t('imgView')) + (img.name ? ' · ' + esc(img.name) : '') + (editable ? esc(t('imgViewSortable')) : '') + '">' +
         '<img src="' + imageUrl(img.file) + '" alt="' + esc(img.name || t('imgAlt')) + '" loading="lazy" draggable="false">' +
-        (!state.locked ? '<button class="thumb-del" data-img-del="' + esc(img.file) + '" title="' + esc(t('imgDel')) + '">' + ICONS.close + '</button>' : '') +
+        (editable ? '<button class="thumb-del" data-img-del="' + esc(img.file) + '" title="' + esc(t('imgDel')) + '">' + ICONS.close + '</button>' : '') +
         '</div>';
     });
     return html + '</div>';
@@ -3142,18 +3410,15 @@
     });
 
     var open = !!expanded[task.id];
+    var editable = !state.locked && !focusMode;
     var line2 = '';
-    if (subs.length) {
-      line2 += '<span class="sub">' + ICONS.sublist + '<b>' + doneSubs + '/' + subs.length + '</b> ' + esc(t('subCount')) + '</span>';
-    }
     if (task.due && !task.done) {
-      if (line2) line2 += '<span class="sep"></span>';
       line2 += '<span class="due' + (isOverdue(task) ? ' warn' : '') + '">' + ICONS.clock + dueLabel(task.due) + '</span>';
     }
     var line2Html = line2 ? '<div class="line2">' + line2 + '</div>' : '';
 
     var actions = '';
-    if (!state.locked) {
+    if (editable) {
       actions = '<div class="actions">' +
         '<button class="iconbtn" data-act="image" title="' + esc(t('actImg')) + '">' + ICONS.image + '</button>' +
         '<button class="iconbtn" data-act="addsub" title="' + esc(t('actSub')) + '">' + ICONS.subadd + '</button>' +
@@ -3163,12 +3428,15 @@
         '</div>';
     }
     var chev = subs.length ?
-      '<button class="chev' + (open ? ' open' : '') + '" data-act="expand" title="' + esc(t('actExpandSubs')) + '">' + ICONS.chev + '</button>' : '';
+      '<button type="button" class="chev sub-progress-btn' + (open ? ' open' : '') + (doneSubs === subs.length ? ' is-done' : '') + '" data-act="expand" title="' + esc(t('actExpandSubs')) + '">' +
+        '<span class="sub-progress-num">' + doneSubs + '/' + subs.length + '</span>' +
+        ICONS.chev +
+      '</button>' : '';
 
     var classes = 'task' + (task.done ? ' done' : '') + (subs.length ? ' expandable' : '') +
-      (editor && editor.taskId === task.id ? ' editing' : '');
+      (editable && editor && editor.taskId === task.id ? ' editing' : '');
 
-    var showSubs = expanded[task.id] && (subs.length > 0 || addingSubFor === task.id);
+    var showSubs = expanded[task.id] && (subs.length > 0 || (editable && addingSubFor === task.id));
 
     return '<div class="' + classes + '" data-id="' + task.id + '">' +
       '<button class="check' + (task.done ? ' done' : '') + '" data-act="toggle" title="' + esc(task.done ? t('markTodo') : t('markDone')) + '">' +
@@ -3179,24 +3447,25 @@
       imageStripHtml(task) +
       '</div>' + actions + chev + '</div>' +
       (showSubs ? subsHtml(task) : '') +
-      editorHtml(task);
+      (editable ? editorHtml(task) : '');
   }
 
   function subsHtml(task) {
     if (!expanded[task.id]) return '';
+    var editable = !state.locked && !focusMode;
     var html = '<div class="subs" data-task="' + task.id + '">';
     task.subs.forEach(function (sub) {
-      var isEditing = editingSub && editingSub.taskId === task.id && editingSub.subId === sub.id;
+      var isEditing = editable && editingSub && editingSub.taskId === task.id && editingSub.subId === sub.id;
       html += '<div class="subtask' + (sub.done ? ' done' : '') + '" data-sub="' + sub.id + '">' +
         '<button class="check' + (sub.done ? ' done' : '') + '" data-act="subtoggle" title="' + esc(sub.done ? t('markTodo') : t('markDone')) + '">' +
         (sub.done ? ICONS.subcheck : '') + '</button>' +
         (isEditing
           ? '<input class="sub-edit" id="subEdit" maxlength="200" value="' + esc(sub.title) + '">'
-          : '<span class="st" data-act="subedit">' + esc(sub.title) + '</span>') +
-        '<button class="subdel" data-act="subdelete" title="' + esc(t('subDel')) + '">' + ICONS.close + '</button>' +
+          : '<span class="st" data-act="' + (editable ? 'subedit' : 'subtoggle') + '">' + esc(sub.title) + '</span>') +
+        (editable ? '<button class="subdel" data-act="subdelete" title="' + esc(t('subDel')) + '">' + ICONS.close + '</button>' : '') +
         '</div>';
     });
-    if (!state.locked) {
+    if (editable) {
       if (addingSubFor === task.id) {
         html += '<div class="subadd editing">' +
           '<input id="newSub" maxlength="200" placeholder="' + esc(t('subNewPh')) + '">' +
@@ -3240,6 +3509,13 @@
       '<path d="M30 78h36" stroke="#DCE8FB" stroke-width="3" stroke-linecap="round"/>' +
       '<defs><linearGradient id="emptyGrad" x1="34" y1="36" x2="63" y2="69" gradientUnits="userSpaceOnUse">' +
       '<stop stop-color="#60A5FA"/><stop offset="1" stop-color="#2563EB"/></linearGradient></defs></svg>';
+
+    if (kind === 'focus') {
+      return '<div class="empty">' + art +
+        '<h2>' + esc(t('focusEmptyTitle')) + '</h2>' +
+        '<p>' + esc(t('focusEmptyDesc')) + '</p>' +
+        '<button data-act="exit-focus">' + esc(t('focusEmptyBtn')) + '</button></div>';
+    }
 
     if (kind === 'filter') {
       return '<div class="empty">' + art +
@@ -3438,7 +3714,7 @@
   }
 
   function startSubEdit(taskId, subId) {
-    if (state.locked) return;
+    if (state.locked || focusMode) return;
     editingSub = { taskId: taskId, subId: subId };
     renderList();
     var input = $('subEdit');
@@ -3467,7 +3743,7 @@
   }
 
   function deleteSub(taskId, subId) {
-    if (state.locked) return;
+    if (state.locked || focusMode) return;
     var task = taskById(taskId);
     if (!task) return;
     task.subs = task.subs.filter(function (sub) { return sub.id !== subId; });
@@ -3476,7 +3752,7 @@
   }
 
   function openEditor(id) {
-    if (state.locked) return;
+    if (state.locked || focusMode) return;
     var task = taskById(id);
     if (!task) return;
     editor = {
@@ -4159,6 +4435,10 @@
   }
 
   function onPopoverClick(event) {
+    if (event.target.closest('[data-focus-opaque]')) {
+      disableFocusOpacity();
+      return;
+    }
     var tplBtn = event.target.closest('[data-mon-tpl]');
     if (tplBtn) {
       applyMonitorTemplate(tplBtn.getAttribute('data-mon-tpl'));
@@ -4211,7 +4491,38 @@
     }
   }
 
+  function applyFocusOpacitySliderValue(rawPct, persist) {
+    var pctNum = parseInt(rawPct, 10);
+    if (isNaN(pctNum)) return;
+    var nextOp = clampFocusOpacity(pctNum / 100);
+    state.focusOpacity = nextOp;
+    var shownPct = focusOpacityPct(nextOp);
+    var valEl = $('focusOpacityVal');
+    if (valEl) valEl.textContent = shownPct + '%';
+    if (focusMode) {
+      if (!focusTranslucent) {
+        focusTranslucent = true;
+        if (document.body) document.body.classList.add('focus-translucent');
+      }
+      renderFocusBar();
+      post('opacity:' + nextOp.toFixed(2));
+    }
+    if (persist) {
+      save();
+    }
+  }
+
+  function onPopoverInput(event) {
+    if (event.target && event.target.id === 'focusOpacityRange') {
+      applyFocusOpacitySliderValue(event.target.value, false);
+    }
+  }
+
   function onPopoverChange(event) {
+    if (event.target && event.target.id === 'focusOpacityRange') {
+      applyFocusOpacitySliderValue(event.target.value, true);
+      return;
+    }
     if (event.target.hasAttribute('data-tag-name')) {
       renameTag(event.target.getAttribute('data-tag-name'), event.target.value);
     }
